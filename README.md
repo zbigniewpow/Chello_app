@@ -47,6 +47,7 @@ Wdrożenie samo buduje aplikację. Jeśli zmieniły się reguły bazy, najpierw 
 
 Plik z `src/animacje/` można otworzyć w LottieFiles, poprawić, wyeksportować jako Lottie JSON i podmienić pod tą samą nazwą.
 Nie zmieniaj nazw warstw `smyczek`, `muszka` i `kapelusz`: aplikacja pokazuje je dopiero na dalszych etapach wzrostu.
+Przejścia między animacjami tworzy `src/widoki/przejscie.ts`: łączy warstwy o tych samych nazwach, więc nie zmieniaj też pozostałych nazw.
 Po ręcznej zmianie nie uruchamiaj `npm run animacje`, bo nadpisze ona pliki.
 Aplikacja używa lekkiego odtwarzacza `lottie-web` (ok. 48 kB po kompresji), dobranego pod stary sprzęt.
 
