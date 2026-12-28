@@ -35,7 +35,7 @@ export const wyloguj = () => signOut(auth);
 export function synchronizuj(uid: string, lokalny: Postep): Promise<Postep> {
   return runTransaction(db, async t => {
     const s = await t.get(miejsce(uid)), p = s.exists() ? polacz(lokalny, { ...pusty(), ...(s.data() as Partial<Postep>) }) : lokalny;
-    t.set(miejsce(uid), { pseudonim: p.pseudonim, maskotka: p.maskotka, ukonczone: p.ukonczone, dni: p.dni });
+    t.set(miejsce(uid), { pseudonim: p.pseudonim, maskotka: p.maskotka, ukonczone: p.ukonczone, dni: p.dni, opieka: p.opieka });
     return p;
   });
 }

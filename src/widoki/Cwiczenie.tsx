@@ -21,7 +21,7 @@ export function Cwiczenie(p: P) {
     {p.l.tryb === 'lista' ? <Postawa {...p} /> : p.l.tryb === 'znajdz' ? <Znajdz {...p} /> : <Graj {...p} />}</>;
 }
 function Trener({ m, e, n, t }: { m: Rodzaj; e: number; n: Nastroj; t: string }) {
-  return <div class="card coach"><Maskotka k={m} nastroj={n} etap={e} /><p aria-live="polite">{t}</p></div>;
+  return <div class="card coach"><Maskotka k={m} nastroj={n} etap={e} ruch /><p aria-live="polite">{t}</p></div>;
 }
 function Postawa({ maskotka, etap, koniec }: P) {
   const [ile, setIle] = useState<boolean[]>(POSTAWA.map(() => false));

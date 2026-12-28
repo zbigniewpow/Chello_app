@@ -1,8 +1,9 @@
+import { nowaOpieka, zarob, type Opieka } from './opieka';
 import type { Rodzaj } from './widoki/rysunki';
 /** Postęp dziecka. Zawsze zapisany na urządzeniu; gdy rodzic ma konto, kopia trafia też do Firebase. */
-export interface Postep { pseudonim: string; maskotka: Rodzaj | null; ukonczone: number[]; /** data RRRR-MM-DD -> sekundy ćwiczenia */ dni: Record<string, number> }
+export interface Postep { pseudonim: string; maskotka: Rodzaj | null; ukonczone: number[]; /** data RRRR-MM-DD -> sekundy ćwiczenia */ dni: Record<string, number>; opieka: Opieka }
 const KLUCZ = 'wiolonczela-postep-1';
-export const pusty = (): Postep => ({ pseudonim: '', maskotka: null, ukonczone: [], dni: {} });
+export const pusty = (): Postep => ({ pseudonim: '', maskotka: null, ukonczone: [], dni: {}, opieka: nowaOpieka() });
 export function wczytaj(): Postep {
   try { return { ...pusty(), ...JSON.parse(localStorage.getItem(KLUCZ) || '{}') }; } catch { return pusty(); }
 }
@@ -15,7 +16,7 @@ export function tydzien(dzis: Date): string[] {
 }
 export function ukoncz(p: Postep, lekcja: number, sekundy: number, kiedy: Date): Postep {
   const d = data(kiedy);
-  return { ...p, ukonczone: p.ukonczone.includes(lekcja) ? p.ukonczone : p.ukonczone.concat(lekcja), dni: { ...p.dni, [d]: (p.dni[d] || 0) + Math.max(1, Math.round(sekundy)) } };
+  return { ...p, opieka: zarob(p.opieka, kiedy.getTime()), ukonczone: p.ukonczone.includes(lekcja) ? p.ukonczone : p.ukonczone.concat(lekcja), dni: { ...p.dni, [d]: (p.dni[d] || 0) + Math.max(1, Math.round(sekundy)) } };
 }
 export const etap = (p: Postep) => (p.ukonczone.length < 4 ? 1 : p.ukonczone.length < 10 ? 2 : 3);
 /** Pierwsza nieukończona lekcja; dalsze są jeszcze zamknięte. */
@@ -26,7 +27,9 @@ export function polacz(tu: Postep, tam: Postep): Postep {
   const dni = { ...tam.dni };
   for (const d of Object.keys(tu.dni)) dni[d] = Math.max(dni[d] || 0, tu.dni[d]);
   const ukonczone = tam.ukonczone.concat(tu.ukonczone.filter(i => !tam.ukonczone.includes(i))).sort((a, b) => a - b);
-  return { pseudonim: tu.pseudonim || tam.pseudonim, maskotka: tu.maskotka || tam.maskotka, ukonczone, dni };
+  // Nutek nie sumujemy, bo wydane by wracały: liczy się stan zmieniony ostatnio.
+  const opieka = tu.opieka.kiedy >= tam.opieka.kiedy ? tu.opieka : tam.opieka;
+  return { pseudonim: tu.pseudonim || tam.pseudonim, maskotka: tu.maskotka || tam.maskotka, ukonczone, dni, opieka };
 }
 /** Czyj postęp leży na urządzeniu. Pusty napis: jeszcze niczyj, więc można go dołączyć do konta. */
 const WLASCICIEL = 'wiolonczela-konto-1';

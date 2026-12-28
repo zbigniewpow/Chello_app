@@ -7,13 +7,21 @@ service cloud.firestore {
       function wlasciciel() {
         return request.auth != null && request.auth.uid == uid;
       }
+      function opieka(o) {
+        return o.keys().hasOnly(['nutki', 'najedzenie', 'humor', 'kiedy'])
+          && o.nutki is int && o.nutki >= 0 && o.nutki <= 99
+          && o.najedzenie is number && o.najedzenie >= 0 && o.najedzenie <= 100
+          && o.humor is number && o.humor >= 0 && o.humor <= 100
+          && o.kiedy is number;
+      }
       function poprawne(d) {
-        return d.keys().hasOnly(['pseudonim', 'maskotka', 'ukonczone', 'dni'])
+        return d.keys().hasOnly(['pseudonim', 'maskotka', 'ukonczone', 'dni', 'opieka'])
           && d.keys().hasAll(['pseudonim', 'maskotka', 'ukonczone', 'dni'])
           && d.pseudonim is string && d.pseudonim.size() <= 20
           && d.maskotka in ['wiola', 'basik', null]
           && d.ukonczone is list && d.ukonczone.size() <= 200
-          && d.dni is map && d.dni.size() <= 4000;
+          && d.dni is map && d.dni.size() <= 4000
+          && (!('opieka' in d) || opieka(d.opieka));
       }
       allow read, delete: if wlasciciel();
       allow create, update: if wlasciciel() && poprawne(request.resource.data);

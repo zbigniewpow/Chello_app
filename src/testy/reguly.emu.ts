@@ -21,6 +21,10 @@ it('odrzuca obce pola, zły typ i inne kolekcje', async () => {
   await assertFails(setDoc(doc(b, S), { ...ok, nazwisko: 'x' }));
   await assertFails(setDoc(doc(b, S), { ...ok, maskotka: 'pies' }));
   await assertFails(setDoc(doc(b, S), { ...ok, pseudonim: 'x'.repeat(21) }));
+  const opieka = { nutki: 3, najedzenie: 60, humor: 70, kiedy: 1 };
+  await assertSucceeds(setDoc(doc(b, S), { ...ok, opieka }));
+  await assertFails(setDoc(doc(b, S), { ...ok, opieka: { ...opieka, nutki: 1000 } }));
+  await assertFails(setDoc(doc(b, S), { ...ok, opieka: { ...opieka, tekst: 'x' } }));
   await assertFails(setDoc(doc(b, 'inne/ala'), ok));
   await assertFails(setDoc(doc(b, 'rodziny/ala'), ok));
 });

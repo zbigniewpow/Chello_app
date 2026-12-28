@@ -11,14 +11,14 @@ const wejdz = async (p, mail, nowe) => { if (nowe) { await p.getByText('Nie mam 
 const zapisany = p => p.getByText('Postęp jest zapisany na koncie.').waitFor();
 let kod = 0;
 try {
-  const a = await urzadzenie({ maskotka: 'basik', ukonczone: [0, 1], dni: { '2026-12-28': 120 } });
+  const a = await urzadzenie({ maskotka: 'basik', ukonczone: [0, 1], dni: { '2026-12-28': 120 }, opieka: { nutki: 7, najedzenie: 50, humor: 50, kiedy: Date.now() } });
   await wejdz(a, 'ala@example.com', true); await zapisany(a);
   await a.fill('#pseudonim', 'Nutka'); await a.getByText('Zapisz pseudonim').click(); await a.getByText('Zapisany', { exact: true }).waitFor(); await zapisany(a);
   if (process.env.ZRZUT) await a.screenshot({ path: process.env.ZRZUT, fullPage: true });
 
   const c = await urzadzenie(); await c.fill('#email', 'ala@example.com'); await c.fill('#haslo', 'zle-haslo'); await c.click('form .main'); await c.getByText('Adres lub hasło się nie zgadza.').waitFor(); sprawdz(true, 'złe hasło daje zrozumiały komunikat');
   await wejdz(c, 'ala@example.com'); await zapisany(c); const s = await stan(c);
-  sprawdz(s.pseudonim === 'Nutka' && s.maskotka === 'basik' && s.ukonczone.join() === '0,1', 'drugie urządzenie dostaje postęp z konta');
+  sprawdz(s.pseudonim === 'Nutka' && s.maskotka === 'basik' && s.ukonczone.join() === '0,1' && s.opieka.nutki === 7, 'drugie urządzenie dostaje postęp z konta');
 
   await c.context().setOffline(true); await c.fill('#pseudonim', 'Smyk'); await c.getByText('Zapisz pseudonim').click(); await c.getByText('Brak połączenia.').waitFor({ timeout: 40000 });
   await c.getByText('Wyloguj').click(); await c.getByText('jeszcze nie wylogowuję').waitFor({ timeout: 40000 }); sprawdz((await stan(c)).pseudonim === 'Smyk', 'bez sieci postęp zostaje i nie można go zgubić wylogowaniem');

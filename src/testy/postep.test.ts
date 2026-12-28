@@ -12,8 +12,8 @@ it('ukończenie odblokowuje następną i sumuje czas', () => {
   expect(p.ukonczone).toEqual([0]); expect(p.dni['2026-12-28']).toBe(70); expect(nastepna(p, 12)).toBe(1); expect(etap(p)).toBe(1);
 });
 it('łączenie urządzeń niczego nie gubi i nie liczy dnia podwójnie', () => {
-  const a = { pseudonim: '', maskotka: null, ukonczone: [0, 2], dni: { x: 60, y: 10 } }, b = { pseudonim: 'Nutka', maskotka: 'basik' as const, ukonczone: [0, 1], dni: { x: 90 } };
+  const a = { ...pusty(), pseudonim: '', maskotka: null, ukonczone: [0, 2], dni: { x: 60, y: 10 } }, b = { ...pusty(), pseudonim: 'Nutka', maskotka: 'basik' as const, ukonczone: [0, 1], dni: { x: 90 } };
   const c = polacz(a, b);
-  expect(c).toEqual({ pseudonim: 'Nutka', maskotka: 'basik', ukonczone: [0, 1, 2], dni: { x: 90, y: 10 } });
+  expect(c).toEqual({ ...pusty(), pseudonim: 'Nutka', maskotka: 'basik', ukonczone: [0, 1, 2], dni: { x: 90, y: 10 } });
   expect(polacz(c, c)).toEqual(c);
 });

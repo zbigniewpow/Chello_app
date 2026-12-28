@@ -18,6 +18,8 @@ Mikrofon działa tylko pod `localhost` albo pod adresem `https://`.
 - `npm run build:podglad` – całość w jednym pliku `dist-podglad/index.html`
 - `npm run test:mikrofon` – pełna próba w Chrome z nagraniem zamiast mikrofonu (najpierw `build:podglad`)
 
+- `npm run test:maskotka` – karmienie, głaskanie i animacje w Chrome (najpierw `build:podglad`)
+- `npm run animacje` – tworzy od nowa pliki Lottie w `src/animacje/`
 - `npm run test:reguly` – reguły bazy na lokalnym emulatorze Firebase (wymaga Javy 25)
 - `npm run test:konta` – konto rodzica i synchronizacja na emulatorze (wymaga Javy 25 i Chrome)
 
@@ -28,16 +30,25 @@ npx firebase login
 npx firebase deploy --only hosting
 ```
 
-Wdrożenie samo buduje aplikację. Adres: https://chelloapp-8165b.web.app
+Wdrożenie samo buduje aplikację. Jeśli zmieniły się reguły bazy, najpierw opublikuj `firestore.rules`, bo inaczej zapis na konto zostanie odrzucony. Adres: https://chelloapp-8165b.web.app
 
 ## Układ kodu
 
 - `src/muzyka/` – nuty, palcowanie i treść 12 lekcji
 - `src/dzwiek/` – mikrofon, rozpoznawanie wysokości (YIN) i ocena czystości
 - `src/widoki/` – pięciolinia, gryf, ćwiczenia i maskotki
+- `src/opieka.ts` – nutki, najedzenie, humor i samopoczucie maskotki
+- `src/animacje/` – 14 animacji Lottie (7 na maskotkę)
 - `src/postep.ts` – zapis postępu na urządzeniu
 - `src/konto.ts`, `src/chmura.ts` – konto rodzica i kopia postępu w Firebase
 - `firestore.rules` – reguły dostępu; po zmianie trzeba je opublikować w konsoli Firebase
+
+## Animacje w LottieFiles
+
+Plik z `src/animacje/` można otworzyć w LottieFiles, poprawić, wyeksportować jako Lottie JSON i podmienić pod tą samą nazwą.
+Nie zmieniaj nazw warstw `smyczek` i `muszka`: aplikacja pokazuje je dopiero na dalszych etapach wzrostu.
+Po ręcznej zmianie nie uruchamiaj `npm run animacje`, bo nadpisze ona pliki.
+Aplikacja używa lekkiego odtwarzacza `lottie-web` (ok. 48 kB po kompresji), dobranego pod stary sprzęt.
 
 ## Ustalenia
 

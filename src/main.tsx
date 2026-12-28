@@ -4,10 +4,12 @@ import './styl.css';
 import { LEKCJE, ROZDZIALY } from './muzyka/lekcje';
 import { KONTA, usePostep, type Stan } from './konto';
 import { data, etap, nastepna, tydzien, ukoncz, type Postep } from './postep';
+import { nakarm, poglaszcz, samopoczucie, teraz, type Samopoczucie } from './opieka';
 import { Cwiczenie } from './widoki/Cwiczenie';
 import { KontoRodzica } from './widoki/KontoRodzica';
 import { Maskotka } from './widoki/Maskotka';
-import { MASKOTKI, POKOJ, type Rodzaj } from './widoki/rysunki';
+import type { Jednorazowa } from './widoki/ruch';
+import { MASKOTKI, POKOJ, type Nastroj, type Rodzaj } from './widoki/rysunki';
 
 const idz = (h: string) => { location.hash = h; };
 const DNI = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
@@ -31,25 +33,35 @@ function App() {
     {!solo && <nav aria-label="Główne menu">{[['dom', 'Dom'], ['lekcje', 'Lekcje'], ['maskotka', 'Maskotka']].map(([id, t]) => <button key={id} onClick={() => idz(id)} aria-current={v === id ? 'page' : undefined}><svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d={IKONY[id]} /></svg>{t}</button>)}</nav>}
     <main>
       {v === 'wybor' && <><h1 style="text-align:center;margin:8px 0 18px">Kto będzie z Tobą ćwiczyć?</h1><Wybor f={wybierz} />{KONTA && <p style="text-align:center;margin-top:18px"><button onClick={() => idz('rodzic')}>Rodzic ma już konto</button></p>}</>}
-      {v === 'dom' && <Dom p={p} nast={nast} />}
+      {v === 'dom' && <Dom p={p} nast={nast} zmien={zmien} />}
       {v === 'lekcje' && <Lekcje p={p} nast={nast} />}
       {v === 'lekcja' && <Cwiczenie key={nr} l={LEKCJE[nr]} maskotka={k} etap={etap(p)} wyjdz={() => idz('lekcje')} koniec={() => { zmien(ukoncz(p, nr, (Date.now() - start.current) / 1000, new Date())); idz('brawo-' + (nr + 1)); }} />}
-      {v === 'brawo' && <div class="card g brawo"><Maskotka k={k} nastroj="happy" etap={etap(p)} klasa="hop" /><h1>Brawo, gotowe!</h1><p>{MASKOTKI[k].n} cieszy się razem z Tobą.</p>
+      {v === 'brawo' && <div class="card g brawo"><Maskotka k={k} nastroj="happy" etap={etap(p)} ruch raz="skok" /><h1>Brawo, gotowe!</h1><p>Dostajesz 3 nutki. {MASKOTKI[k].n} już na nie czeka.</p>
         <button class="main" onClick={() => idz(nast === nr ? 'dom' : 'lekcja-' + (nast + 1))}>{nast === nr ? 'Wróć do domu' : 'Następna: ' + LEKCJE[nast].t}</button><button onClick={() => idz('lekcja-' + (nr + 1))}>Zagraj jeszcze raz</button><button onClick={() => idz('dom')}>Na dziś wystarczy</button></div>}
       {v === 'maskotka' && <><div class="top"><h1>{MASKOTKI[k].n}, {MASKOTKI[k].kto}</h1></div><div class="g"><section class="card g"><h2>Jak rośnie</h2><div class="stages">{[['Maluch', 'na początku'], ['Uczeń ze smyczkiem', 'po 4 lekcjach'], ['Wirtuoz z muszką', 'po 10 lekcjach']].map(([t, d], i) => <div key={t}><Maskotka k={k} nastroj="happy" etap={i + 1} />{t}<small>{d}{etap(p) === i + 1 ? ', teraz' : ''}</small></div>)}</div></section>
+        <section class="card g"><h2>Jak się zachowuje</h2><div class="moods">{([['happy', 'Cieszy się', 'gdy grasz czysto'], ['listen', 'Słucha', 'gdy grasz'], ['hint', 'Podpowiada', 'gdy coś nie wychodzi'], ['miss', 'Tęskni', 'po kilku dniach przerwy'], ['sleep', 'Śpi', 'wieczorem']] as const).map(([n, t, d]) => <div key={n}><Maskotka k={k} nastroj={n} etap={etap(p)} />{t}<small>{d}</small></div>)}</div><p>{MASKOTKI[k].n} nigdy nie choruje ani nie znika. Po przerwie po prostu cieszy się, że wracasz.</p></section>
         <div><button onClick={() => wybierz(k === 'wiola' ? 'basik' : 'wiola')}>Zamień na {MASKOTKI[k === 'wiola' ? 'basik' : 'wiola'].kogo}</button></div></div></>}
       {v === 'rodzic' && <Rodzic s={stan} />}
     </main></div>;
 }
-const Wybor = ({ f }: { f: (r: Rodzaj) => void }) => <div class="pick">{(['wiola', 'basik'] as Rodzaj[]).map(r => <div class="card" key={r}><Maskotka k={r} nastroj="happy" etap={2} klasa="breathe" /><h2>{MASKOTKI[r].n}, {MASKOTKI[r].kto}</h2><p>{MASKOTKI[r].d}</p><button class="main" onClick={() => f(r)}>Wybieram {MASKOTKI[r].kogo}</button></div>)}</div>;
+const Wybor = ({ f }: { f: (r: Rodzaj) => void }) => <div class="pick">{(['wiola', 'basik'] as Rodzaj[]).map(r => <div class="card" key={r}><Maskotka k={r} nastroj="happy" etap={2} ruch /><h2>{MASKOTKI[r].n}, {MASKOTKI[r].kto}</h2><p>{MASKOTKI[r].d}</p><button class="main" onClick={() => f(r)}>Wybieram {MASKOTKI[r].kogo}</button></div>)}</div>;
 
-function Dom({ p, nast }: { p: Postep; nast: number }) {
-  const t = tydzien(new Date()), dzis = data(new Date()), ile = t.filter(d => p.dni[d]).length, k = p.maskotka!;
+const NASTROJE: Record<Samopoczucie, Nastroj> = { spi: 'sleep', teskni: 'miss', glodna: 'hint', wesola: 'happy' };
+function Dom({ p, nast, zmien }: { p: Postep; nast: number; zmien: (n: Postep) => void }) {
+  const [czas, setCzas] = useState(() => new Date()), [obudzona, setObudzona] = useState(false), [raz, setRaz] = useState<{ co: Jednorazowa; nr: number } | null>(null), licznik = useRef(0), [mowi, setMowi] = useState('');
+  useEffect(() => { const i = setInterval(() => setCzas(new Date()), 60000); return () => clearInterval(i); }, []);
+  const t = tydzien(czas), dzis = data(czas), ile = t.filter(d => p.dni[d]).length, k = p.maskotka!, o = teraz(p.opieka, czas.getTime());
+  const s = samopoczucie(p.opieka, p.dni, czas, obudzona), start = `lekcja-${nast + 1}`;
+  const zagraj = (co: Jednorazowa, tekst: string) => { setRaz({ co, nr: ++licznik.current }); setMowi(tekst); };
+  const daj = () => { const n = nakarm(p.opieka, Date.now()); if (!n) return setMowi('Mam pełny brzuszek! Zostaw nutkę na później.'); setCzas(new Date()); setObudzona(true); zmien({ ...p, opieka: n }); zagraj('jedzenie', 'Mniam, pyszna nutka!'); };
+  const glaszcz = () => { setCzas(new Date()); setObudzona(true); zmien({ ...p, opieka: poglaszcz(p.opieka, Date.now()) }); zagraj('skok', s === 'spi' ? 'O, to Ty! Gramy?' : 'Jak miło!'); };
+  const tekst = mowi || { spi: 'Cicho… śnią mi się nutki.', teskni: 'Jak dobrze, że jesteś! Zagramy coś?', glodna: 'Mam ochotę na nutkę!', wesola: p.dni[dzis] ? 'Dziś już ćwiczyliśmy. Super! Gramy jeszcze?' : `Dziś gramy „${LEKCJE[nast].t}”. Zaczynamy?` }[s];
   return <><div class="top"><h1>Cześć{p.pseudonim ? ', ' + p.pseudonim : ''}! Tu {MASKOTKI[k].n}</h1><button onClick={() => idz('rodzic')}>Dla rodzica</button></div><div class="two"><div class="g">
-    <div class="room"><div dangerouslySetInnerHTML={{ __html: POKOJ }} /><div class="pet"><Maskotka k={k} nastroj="happy" etap={etap(p)} klasa="breathe" /></div><p class="say">{p.dni[dzis] ? 'Dziś już ćwiczyliśmy. Super! Gramy jeszcze?' : `Dziś gramy „${LEKCJE[nast].t}”. Zaczynamy?`}</p></div>
-    <button class="main" onClick={() => idz('lekcja-' + (nast + 1))}>Zacznij ćwiczenie: {LEKCJE[nast].t}</button></div>
-    <div class="card g"><h2>Ten tydzień: {Math.min(ile, 5)} z 5 dni</h2><div class="week">{t.map((d, i) => <div key={d} class={(p.dni[d] ? 'd ' : '') + (d === dzis ? 't' : '')}><i />{DNI[i]}</div>)}</div><p class="note">Pięć dni wystarczy. Dwa dni można odpocząć.</p>
-      <div class="lab"><span>Lekcje</span><span>{p.ukonczone.length} z {LEKCJE.length}</span></div><div class="bar" style="margin-top:0"><i style={{ width: (p.ukonczone.length / LEKCJE.length) * 100 + '%' }} /></div></div></div></>;
+    <div class="room"><div dangerouslySetInnerHTML={{ __html: POKOJ }} /><button class="pet" aria-label={'Pogłaszcz ' + MASKOTKI[k].kogo} onClick={glaszcz}><Maskotka k={k} nastroj={NASTROJE[s]} etap={etap(p)} ruch raz={raz?.co} nr={raz?.nr} koniec={() => setRaz(null)} /></button><p class="say" aria-live="polite">{tekst}</p></div>
+    <button class="main" onClick={() => idz(start)}>Zacznij ćwiczenie: {LEKCJE[nast].t}</button></div>
+    <div class="g"><div class="card g">{([['Najedzenie', o.najedzenie], ['Humor', o.humor]] as const).map(([n, v]) => <div key={n}><div class="lab"><span>{n}</span><span>{Math.round(v)}%</span></div><div class="bar"><i style={{ width: v + '%' }} /></div></div>)}
+      <button id="karm" onClick={daj} disabled={!o.nutki}>Daj nutkę (masz {o.nutki})</button><p class="note">{o.nutki ? 'Za każde ukończone ćwiczenie dostajesz 3 nutki. Dotknij maskotki, żeby ją pogłaskać.' : 'Zagraj ćwiczenie, żeby zdobyć 3 nutki.'}</p></div>
+    <div class="card g"><h2>Ten tydzień: {Math.min(ile, 5)} z 5 dni</h2><div class="week">{t.map((d, i) => <div key={d} class={(p.dni[d] ? 'd ' : '') + (d === dzis ? 't' : '')}><i />{DNI[i]}</div>)}</div><p class="note">Pięć dni wystarczy. Dwa dni można odpocząć.</p></div></div></div></>;
 }
 function Lekcje({ p, nast }: { p: Postep; nast: number }) {
   return <><div class="top"><h1>Lekcje</h1><b>{p.ukonczone.length} z {LEKCJE.length}</b></div><div class="g">{ROZDZIALY.map(r => <section class="card" key={r.t}><h2>{r.t}</h2><div class="less">{r.lekcje.map(l => {
