@@ -5,7 +5,7 @@ import { LEKCJE, ROZDZIALY } from './muzyka/lekcje';
 import { KONTA, usePostep, type Stan } from './konto';
 import { data, etap, nastepna, tydzien, ukoncz, zagrana, type Postep } from './postep';
 import { nakarm, poglaszcz, samopoczucie, teraz, type Samopoczucie } from './opieka';
-import { dzwiekiWlaczone, efekt, ustawDzwieki } from './dzwiek/efekty';
+import { dzwiekiWlaczone, efekt, ustawDzwieki, wczytajEfekty } from './dzwiek/efekty';
 import { Cwiczenie } from './widoki/Cwiczenie';
 import { KontoRodzica } from './widoki/KontoRodzica';
 import { Maskotka } from './widoki/Maskotka';
@@ -29,6 +29,8 @@ function App() {
   const [ekran, setEkran] = useState(location.hash.slice(1)), start = useRef(Date.now());
   // Przed pierwszym rysowaniem, żeby nie zgubić szybkiego przejścia między ekranami.
   useLayoutEffect(() => { const f = () => { setEkran(location.hash.slice(1)); start.current = Date.now(); window.scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  // Przeglądarka pozwala na dźwięk dopiero po dotknięciu strony.
+  useEffect(() => { const f = () => { wczytajEfekty(p.maskotka || 'wiola'); removeEventListener('pointerdown', f); removeEventListener('touchend', f); }; addEventListener('pointerdown', f); addEventListener('touchend', f); return () => { removeEventListener('pointerdown', f); removeEventListener('touchend', f); }; }, [p.maskotka]);
   const nast = nastepna(p, LEKCJE.length), m = /^(lekcja|brawo)-(\d+)$/.exec(ekran), nr = m ? +m[2] - 1 : -1;
   let v = m && LEKCJE[nr] && (nr <= nast || p.ukonczone.includes(nr)) ? m[1] : ['lekcje', 'zdjecie', 'maskotka', 'rodzic'].includes(ekran) ? ekran : 'dom';
   const mel = /^(melodia|zagrana)-(\w+)$/.exec(ekran), melodia = mel && p.melodie[mel[2]] ? odczytajZapis(p.melodie[mel[2]]) : null;
@@ -79,7 +81,7 @@ function Dom({ p, nast, zmien }: { p: Postep; nast: number; zmien: (n: Postep) =
     return () => clearTimeout(i);
   }, [wolna, e]);
   const daj = () => { if (Date.now() - karmiona.current < 3400) return setMowi('Chwileczkę, jeszcze przeżuwam!'); const n = nakarm(p.opieka, Date.now()); if (!n) { efekt('pytanie', k); return setMowi('Mam pełny brzuszek! Zostaw nutkę na później.'); } setCzas(new Date()); setObudzona(true); karmiona.current = Date.now(); zmien({ ...p, opieka: n }); efekt('jedzenie', k); zagraj('jedzenie', 'Mniam, pyszna nutka!'); };
-  const glaszcz = () => { setCzas(new Date()); setObudzona(true); zmien({ ...p, opieka: poglaszcz(p.opieka, Date.now()) }); const gest = GLASKANIE[ileGlaskow.current++ % GLASKANIE.length]; efekt(gest === 'skok' ? 'skok' : 'glos', k); zagraj(gest, s === 'spi' ? 'O, to Ty! Gramy?' : 'Jak miło!'); };
+  const glaszcz = () => { setCzas(new Date()); setObudzona(true); zmien({ ...p, opieka: poglaszcz(p.opieka, Date.now()) }); const gest = GLASKANIE[ileGlaskow.current++ % GLASKANIE.length]; efekt(gest === 'skok' ? 'skok' : gest === 'taniec' ? 'mruczenie' : 'glos', k); zagraj(gest, s === 'spi' ? 'O, to Ty! Gramy?' : 'Jak miło!'); };
   const tekst = mowi || { spi: 'Cicho… śnią mi się nutki.', teskni: 'Jak dobrze, że jesteś! Zagramy coś?', glodna: 'Mam ochotę na nutkę!', wesola: p.dni[dzis] ? 'Dziś już ćwiczyliśmy. Super! Gramy jeszcze?' : `Dziś gramy „${LEKCJE[nast].t}”. Zaczynamy?` }[s];
   return <><div class="top"><h1>Cześć{p.pseudonim ? ', ' + p.pseudonim : ''}! Tu {MASKOTKI[k].n}</h1><div class="obok"><Glosnik /><button onClick={() => idz('rodzic')}>Dla rodzica</button></div></div><div class="two"><div class="g">
     <div class="room"><div dangerouslySetInnerHTML={{ __html: POKOJ }} /><button class="pet" aria-label={'Pogłaszcz ' + MASKOTKI[k].kogo} onClick={glaszcz}><Maskotka k={k} nastroj={NASTROJE[s]} etap={etap(p)} ruch raz={raz?.co} nr={raz?.nr} koniec={() => setRaz(null)} /></button><p class="say" aria-live="polite">{tekst}</p></div>
@@ -103,7 +105,7 @@ function Rodzic({ s }: { s: Stan }) {
     <div class="g"><div class="card g"><h2>Ćwiczenie w tym tygodniu</h2>{t.map((d, i) => <div key={d}><div class="lab"><span>{DNI[i]}</span><span>{min(d)} min</span></div><div class="bar"><i style={{ width: (min(d) / max) * 100 + '%' }} /></div></div>)}<p class="note">Liczymy tylko ukończone lekcje.</p></div>
       <form class="card g" onSubmit={e => { e.preventDefault(); s.zmien({ ...p, pseudonim: ps.trim() }); }}><h2>Pseudonim dziecka</h2><label for="pseudonim">Bez nazwiska, najwyżej 20 znaków<input id="pseudonim" maxLength={20} autocomplete="off" value={ps} onInput={e => setPs(e.currentTarget.value)} /></label><button disabled={ps.trim() === p.pseudonim}>{ps.trim() && ps.trim() === p.pseudonim ? 'Zapisany' : 'Zapisz pseudonim'}</button></form></div>
     <div class="g">{KONTA && <KontoRodzica s={s} />}
-      <div class="card g"><h2>Dane</h2><ul><li>{s.konto ? 'Na koncie są tylko: pseudonim, maskotka, ukończone lekcje, stan maskotki, melodie ze zdjęć i czas ćwiczeń.' + (s.konto.google ? ' Przy logowaniu przez Google Firebase dostaje też imię, e-mail i zdjęcie profilowe rodzica.' : '') : 'Postęp jest zapisany tylko w tej przeglądarce.'}</li><li>Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie nagrywamy go i nie wysyłamy.</li><li>Zdjęcia nut też są czytane na urządzeniu. Zostają po nich tylko odczytane nuty.</li></ul>
+      <div class="card g"><h2>Dane</h2><ul><li>{s.konto ? 'Na koncie są tylko: pseudonim, maskotka, ukończone lekcje, stan maskotki, melodie ze zdjęć i czas ćwiczeń.' + (s.konto.google ? ' Przy logowaniu przez Google Firebase dostaje też imię, e-mail i zdjęcie profilowe rodzica.' : '') : 'Postęp jest zapisany tylko w tej przeglądarce.'}</li><li>Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie nagrywamy go i nie wysyłamy.</li><li>Zdjęcia nut też są czytane na urządzeniu. Zostają po nich tylko odczytane nuty.</li></ul><p class="note">Dźwięki: Kerzoven, Technopeasant i rubberduck (OpenGameArt), Kenney, Freesound (CC0). Wiolonczela: Nicholaus P. Brosowsky, tonejs-instruments (CC BY 3.0, przycięta).</p>
         {blad && <p class="alert" role="alert">Nie udało się usunąć. Sprawdź internet i spróbuj ponownie.</p>}
         {pewny ? <><p class="alert">Usunąć cały postęp i melodie ze zdjęć? Tego nie da się cofnąć.</p><button onClick={usun}>Tak, usuń</button><button onClick={() => setPewny(false)}>Nie, zostaw</button></> : <button onClick={() => setPewny(true)}>Usuń postęp</button>}</div></div></div></>;
 }

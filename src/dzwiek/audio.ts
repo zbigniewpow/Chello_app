@@ -1,4 +1,5 @@
 import { czestotliwosc } from '../muzyka/nuty';
+import { nagranie, wczytaj } from './nagrania';
 import { rozpoznaj, type Odczyt } from './wysokosc';
 
 let ctx: AudioContext | null = null;
@@ -12,14 +13,32 @@ function kontekst(): AudioContext {
 let wzorDo = 0;
 export const graWzor = () => performance.now() < wzorDo;
 
+/** Nagrane nuty wiolonczeli. Pozostałe gra sąsiednie nagranie, przesunięte najwyżej o pół tonu. */
+const WIOLONCZELA: Record<number, string> = { 36: 'C2', 38: 'D2', 39: 'Ds2', 41: 'F2', 43: 'G2', 45: 'A2', 47: 'B2', 48: 'C3', 50: 'D3', 51: 'Ds3', 53: 'F3', 54: 'Fs3', 55: 'G3', 57: 'A3', 58: 'As3', 60: 'C4', 61: 'Cs4', 62: 'D4' };
+export function probka(midi: number): { nazwa: string; tempo: number } | null {
+  for (const d of [0, -1, 1]) if (WIOLONCZELA[midi + d]) return { nazwa: 'wiolonczela-' + WIOLONCZELA[midi + d], tempo: Math.pow(2, -d / 12) };
+  return null;
+}
+export const przygotujDzwieki = () => kontekst();
+let wzor: AudioScheduledSourceNode | null = null, nrWzoru = 0;
 export function zagrajWzor(midi: number) {
-  const c = kontekst(), t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
-  o.type = 'sawtooth'; o.frequency.value = czestotliwosc(midi);
-  f.type = 'lowpass'; f.frequency.value = 1100;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28, t + 0.09);
-  g.gain.setValueAtTime(0.28, t + 0.9); g.gain.linearRampToValueAtTime(0, t + 1.25);
-  o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1.3);
+  const c = kontekst(), p = probka(midi), moj = ++nrWzoru;
   wzorDo = Math.max(wzorDo, performance.now() + 1700);
+  const start = (z: AudioScheduledSourceNode) => { try { wzor?.stop(); } catch { /* już ucichł */ } wzor = z; z.start(); };
+  const zNagrania = () => { const z = c.createBufferSource(); z.buffer = nagranie(p!.nazwa)!; z.playbackRate.value = p!.tempo; z.connect(c.destination); start(z); };
+  if (p && nagranie(p.nazwa)) return zNagrania();
+  let zagrane = false;
+  const raz = (f: () => void) => { if (!zagrane && moj === nrWzoru) { zagrane = true; wzorDo = Math.max(wzorDo, performance.now() + 1700); f(); } };
+  // Bez sieci albo przy bardzo wolnym łączu nuta i tak musi zabrzmieć.
+  const zastepczo = () => raz(() => {
+    const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+    o.type = 'sawtooth'; o.frequency.value = czestotliwosc(midi); f.type = 'lowpass'; f.frequency.value = 1100;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28, t + 0.09); g.gain.setValueAtTime(0.28, t + 0.9); g.gain.linearRampToValueAtTime(0, t + 1.25);
+    o.connect(f); f.connect(g); g.connect(c.destination); start(o); o.stop(t + 1.3);
+  });
+  if (!p) return zastepczo();
+  wczytaj(c, p.nazwa).then(() => raz(zNagrania), zastepczo);
+  setTimeout(zastepczo, 1200);
 }
 
 /** Gra efekt i na ten czas wstrzymuje ocenę z mikrofonu. `graj` zwraca czas trwania w sekundach. */

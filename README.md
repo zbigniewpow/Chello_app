@@ -64,7 +64,7 @@ Na 64 sztucznych zdjęciach wysokość zgadzała się w ok. 97% nut. Na prawdziw
 
 ## Ustalenia
 
-- Efekty dźwiękowe tworzy kod, bez plików. Gdy gra efekt, ocena z mikrofonu czeka, bo filtr echa jest wyłączony.
+- Dźwięki to darmowe nagrania z `src/dzwieki/`. Autorzy i licencje: `src/dzwieki/ZRODLA.md`. Gdy gra efekt, ocena z mikrofonu czeka, bo filtr echa jest wyłączony.
 - Logowanie przez Google wymaga włączenia dostawcy Google w Firebase Authentication.
 - Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie jest nagrywany ani wysyłany.
 - Baza danych: Firebase, projekt `chelloapp-8165b`, Firestore w Warszawie. Konto zakłada rodzic, dziecko ma tylko pseudonim.
