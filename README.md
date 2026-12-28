@@ -38,7 +38,7 @@ Wdrożenie samo buduje aplikację. Jeśli zmieniły się reguły bazy, najpierw 
 - `src/dzwiek/` – mikrofon, rozpoznawanie wysokości (YIN) i ocena czystości
 - `src/widoki/` – pięciolinia, gryf, ćwiczenia i maskotki
 - `src/opieka.ts` – nutki, najedzenie, humor i samopoczucie maskotki
-- `src/animacje/` – 14 animacji Lottie (7 na maskotkę)
+- `src/animacje/` – 20 animacji Lottie (10 na maskotkę)
 - `src/postep.ts` – zapis postępu na urządzeniu
 - `src/konto.ts`, `src/chmura.ts` – konto rodzica i kopia postępu w Firebase
 - `firestore.rules` – reguły dostępu; po zmianie trzeba je opublikować w konsoli Firebase
@@ -46,7 +46,7 @@ Wdrożenie samo buduje aplikację. Jeśli zmieniły się reguły bazy, najpierw 
 ## Animacje w LottieFiles
 
 Plik z `src/animacje/` można otworzyć w LottieFiles, poprawić, wyeksportować jako Lottie JSON i podmienić pod tą samą nazwą.
-Nie zmieniaj nazw warstw `smyczek` i `muszka`: aplikacja pokazuje je dopiero na dalszych etapach wzrostu.
+Nie zmieniaj nazw warstw `smyczek`, `muszka` i `kapelusz`: aplikacja pokazuje je dopiero na dalszych etapach wzrostu.
 Po ręcznej zmianie nie uruchamiaj `npm run animacje`, bo nadpisze ona pliki.
 Aplikacja używa lekkiego odtwarzacza `lottie-web` (ok. 48 kB po kompresji), dobranego pod stary sprzęt.
 

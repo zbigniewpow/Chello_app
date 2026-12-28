@@ -1,4 +1,4 @@
-// Rysunki maskotek i pokoju. To stałe napisy z kodu, nigdy dane użytkownika.
+// Zapasowe rysunki maskotek (gdy animacja się nie wczyta) i pokój. To stałe napisy z kodu, nigdy dane użytkownika.
 export type Rodzaj = 'wiola' | 'basik';
 export type Nastroj = 'happy' | 'listen' | 'hint' | 'miss' | 'sleep';
 export const MASKOTKI: Record<Rodzaj, { n: string; kogo: string; kto: string; d: string }> = {
@@ -21,7 +21,7 @@ export function maskotkaSvg(k: Rodzaj, mood: Nastroj, st: number, cls = ""): str
  const tie=st>2?`<path d="M120 162 92 148v28ZM120 162l28-14v28Z" fill="#c9321c"/><circle cx="120" cy="162" r="7" fill="#8f1f0e"/>`:'';
  const ex2=mood==='sleep'?`<g fill="none" stroke="${i}" stroke-width="5" stroke-linejoin="round"><path d="M196 58h16l-16 18h16M218 28h12l-12 14h12"/></g>`:mood==='hint'?'':mood==='listen'?`<path d="M206 84q14 14 4 32M220 74q22 24 6 54" fill="none" stroke="${i}" stroke-width="5" stroke-linecap="round"/>`:mood==='miss'?`<path d="M36 40c-14-22-38 0 0 26 38-26 14-48 0-26Z" fill="#c9321c"/>`:'';
  const s=st===1?.82:1,name=MASKOTKI[k].n;
- return `<svg class="${cls}" viewBox="-20 -30 280 320" role="img" aria-label="${name}"><g transform="translate(${120-120*s} ${284-284*s}) scale(${s})">
+ return `<svg class="${cls}" viewBox="-24 -56 288 346" role="img" aria-label="${name}"><g transform="translate(${120-120*s} ${284-284*s}) scale(${s})">
  <ellipse cx="120" cy="280" rx="78" ry="8" fill="#2a1b4a" opacity=".22"/>${tail}
  <path d="M80 156Q48 176 60 222" fill="none" stroke="${d}" stroke-width="22" stroke-linecap="round"/>
  <ellipse cx="90" cy="272" rx="27" ry="13" fill="${d}"/><ellipse cx="150" cy="272" rx="27" ry="13" fill="${d}"/>
