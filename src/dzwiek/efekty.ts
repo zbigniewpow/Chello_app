@@ -10,8 +10,8 @@ export function sklad(co: Efekt, k: Rodzaj): Kawalek[] {
   const kot = k === 'wiola', a = kot ? 'kot-' : 'mis-';
   switch (co) {
     case 'glos': return [[kot ? 'kot-miau' : 'mis-glos', 0, 1]];
-    case 'mruczenie': return [[kot ? 'kot-mruczy' : 'mis-glos2', 0, 1]];
-    case 'skok': return [[kot ? 'kot-miau2' : 'mis-hop', 0, 1]];
+    case 'mruczenie': return [[kot ? 'kot-miau2' : 'mis-glos2', 0, 1]];
+    case 'skok': return [[kot ? 'kot-hop' : 'mis-hop', 0, 1]];
     case 'smutek': return [[a + 'smutek', 0, 0.8]];
     case 'pytanie': return [[a + 'pytanie', 0, 1]];
     case 'sen': return [[a + 'spi', 0, 0.9]];

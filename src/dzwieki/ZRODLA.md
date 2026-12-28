@@ -4,8 +4,7 @@ Pliki są przycięte, wyrównane pod względem głośności i zapisane jako mono
 
 | Pliki | Autor i źródło | Licencja |
 |---|---|---|
-| `kot-miau2`, `kot-pytanie`, `kot-smutek`, `kot-mruczy`, `kot-spi` | Kerzoven, https://opengameart.org/content/cat-purr-meow | CC0 |
-| `kot-miau` | „Baby Animals Sounds Pack” (Technopeasant), https://opengameart.org/content/baby-animals-sounds-pack | CC0 |
+| `kot-*` | rubberduck, https://opengameart.org/content/80-cc0-creature-sfx (przyspieszone, żeby były wyższe) | CC0 |
 | `mis-glos`, `mis-glos2`, `mis-pytanie`, `mis-smutek`, `mis-hop` | rubberduck, https://opengameart.org/content/80-cc0-creature-sfx (zwolnione, żeby były niższe) | CC0 |
 | `mis-spi` | Freesound przez zbiór FSD50K, paczka npm `game-sound-effects` (`freesound/snore-2`) | CC0 |
 | `chrup`, `brawa` | OpenGameArt, paczka npm `game-sound-effects` (`eat-2`, `applause-1`) | CC0 |
