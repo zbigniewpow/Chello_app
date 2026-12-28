@@ -21,6 +21,15 @@ Mikrofon działa tylko pod `localhost` albo pod adresem `https://`.
 - `npm run test:reguly` – reguły bazy na lokalnym emulatorze Firebase (wymaga Javy 25)
 - `npm run test:konta` – konto rodzica i synchronizacja na emulatorze (wymaga Javy 25 i Chrome)
 
+## Wdrożenie
+
+```
+npx firebase login
+npx firebase deploy --only hosting
+```
+
+Wdrożenie samo buduje aplikację. Adres: https://chelloapp-8165b.web.app
+
 ## Układ kodu
 
 - `src/muzyka/` – nuty, palcowanie i treść 12 lekcji
