@@ -38,6 +38,19 @@ describe('przejścia między animacjami', () => {
       expect(m.layers.every(w => !w.parent || m.layers.some(x => x.ind === w.parent)), o).toBe(true);
     }
   });
+  for (const kto of ['wiola', 'basik']) it(`${kto}: zjedzona nutka nie wraca z pyszczka do łapki`, () => {
+    const J = wez(kto + '-jedzenie');
+    for (const t of [20, 27, 35, 71]) {
+      const m = przejscie(J, t, J, 0), start = punkty(J, 0).nutka, skala = (w: Warstwa, k: number) => (wartosc(w.ks.s, k) as number[])[0];
+      const nutki = m.layers.filter(w => w.nm === 'nutka');
+      for (const w of nutki) for (let k = 0; k <= KLATKI; k++) {
+        if (skala(w, k) < 1 || (wartosc(w.ks.o, k) as number) < 1) continue;
+        const [, , , , x, y] = macierz(m, { ...w, ks: { ...w.ks, a: { a: 0, k: [0, 0, 0] } } }, k), stara = k < 6 && t < 31;
+        if (!stara) expect(Math.hypot(x - start[0], y - start[1]), `${t}/${k}`).toBeLessThan(1);
+      }
+      expect(nutki.some(w => skala(w, KLATKI) > 99)).toBe(true);
+    }
+  });
   it('przerwane przejście też zaczyna się od bieżącej pozy', () => {
     const m = przejscie(wez('wiola-sen'), 40, wez('wiola-skok'), 0), n = przejscie(m, 2, wez('wiola-gra'), 0);
     blisko(punkty(n, 0), punkty(m, 2), 'początek');

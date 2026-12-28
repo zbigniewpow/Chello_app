@@ -50,7 +50,7 @@ const Wybor = ({ f }: { f: (r: Rodzaj) => void }) => <div class="pick">{(['wiola
 const GLASKANIE: Jednorazowa[] = ['skok', 'taniec', 'machanie'];
 const NASTROJE: Record<Samopoczucie, Nastroj> = { spi: 'sleep', teskni: 'miss', glodna: 'hint', wesola: 'happy' };
 function Dom({ p, nast, zmien }: { p: Postep; nast: number; zmien: (n: Postep) => void }) {
-  const [czas, setCzas] = useState(() => new Date()), [obudzona, setObudzona] = useState(false), [raz, setRaz] = useState<{ co: Jednorazowa; nr: number } | null>(() => samopoczucie(p.opieka, p.dni, new Date(), false) === 'wesola' ? { co: 'machanie', nr: 0 } : null), licznik = useRef(0), ileGlaskow = useRef(0), [mowi, setMowi] = useState('');
+  const [czas, setCzas] = useState(() => new Date()), [obudzona, setObudzona] = useState(false), [raz, setRaz] = useState<{ co: Jednorazowa; nr: number } | null>(() => samopoczucie(p.opieka, p.dni, new Date(), false) === 'wesola' ? { co: 'machanie', nr: 0 } : null), licznik = useRef(0), ileGlaskow = useRef(0), karmiona = useRef(0), [mowi, setMowi] = useState('');
   useEffect(() => { const i = setInterval(() => setCzas(new Date()), 60000); return () => clearInterval(i); }, []);
   const t = tydzien(czas), dzis = data(czas), ile = t.filter(d => p.dni[d]).length, k = p.maskotka!, o = teraz(p.opieka, czas.getTime());
   const s = samopoczucie(p.opieka, p.dni, czas, obudzona), start = `lekcja-${nast + 1}`;
@@ -63,7 +63,7 @@ function Dom({ p, nast, zmien }: { p: Postep; nast: number; zmien: (n: Postep) =
     const i = setTimeout(() => setRaz({ co: zabawy[Math.floor(Math.random() * zabawy.length)], nr: ++licznik.current }), 9000 + Math.random() * 6000);
     return () => clearTimeout(i);
   }, [wolna, e]);
-  const daj = () => { const n = nakarm(p.opieka, Date.now()); if (!n) return setMowi('Mam pełny brzuszek! Zostaw nutkę na później.'); setCzas(new Date()); setObudzona(true); zmien({ ...p, opieka: n }); zagraj('jedzenie', 'Mniam, pyszna nutka!'); };
+  const daj = () => { if (Date.now() - karmiona.current < 3400) return setMowi('Chwileczkę, jeszcze przeżuwam!'); const n = nakarm(p.opieka, Date.now()); if (!n) return setMowi('Mam pełny brzuszek! Zostaw nutkę na później.'); setCzas(new Date()); setObudzona(true); karmiona.current = Date.now(); zmien({ ...p, opieka: n }); zagraj('jedzenie', 'Mniam, pyszna nutka!'); };
   const glaszcz = () => { setCzas(new Date()); setObudzona(true); zmien({ ...p, opieka: poglaszcz(p.opieka, Date.now()) }); zagraj(GLASKANIE[ileGlaskow.current++ % GLASKANIE.length], s === 'spi' ? 'O, to Ty! Gramy?' : 'Jak miło!'); };
   const tekst = mowi || { spi: 'Cicho… śnią mi się nutki.', teskni: 'Jak dobrze, że jesteś! Zagramy coś?', glodna: 'Mam ochotę na nutkę!', wesola: p.dni[dzis] ? 'Dziś już ćwiczyliśmy. Super! Gramy jeszcze?' : `Dziś gramy „${LEKCJE[nast].t}”. Zaczynamy?` }[s];
   return <><div class="top"><h1>Cześć{p.pseudonim ? ', ' + p.pseudonim : ''}! Tu {MASKOTKI[k].n}</h1><button onClick={() => idz('rodzic')}>Dla rodzica</button></div><div class="two"><div class="g">

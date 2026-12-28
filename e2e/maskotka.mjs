@@ -22,7 +22,7 @@ const stan = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)).opieka, K)
 const animacja = p => p.locator('.klatka svg').first().waitFor();
 await Promise.all([
   proba('karmienie zużywa nutkę i kończy się samo', {}, async p => {
-    await animacja(p); await p.click('#karm'); await p.getByText('Mniam, pyszna nutka!').waitFor();
+    await animacja(p); await p.click('#karm'); await p.getByText('Mniam, pyszna nutka!').waitFor(); await p.click('#karm'); await p.getByText('jeszcze przeżuwam').waitFor();
     const s = await stan(p); ok(s.nutki === 1 && Math.round(s.najedzenie) === 75, 'nutki i najedzenie');
     await p.clock.runFor(4000); await animacja(p); ok(await p.locator('.klatka').count() === 1, 'jedna animacja naraz');
     await p.click('#karm'); await p.waitForFunction(() => document.querySelector('#karm').disabled); ok((await stan(p)).nutki === 0, 'zero nutek');

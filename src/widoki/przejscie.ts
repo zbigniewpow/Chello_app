@@ -12,8 +12,10 @@ export const KLATKI = 9;
 /** Łapki i koniec ogona są narysowane w innym miejscu w każdej animacji, ale wyglądają tak samo. */
 const TEN_SAM = /lapka$|^koniec ogona$/;
 
+/** Drobiazgi, które latają. Nowy nigdy nie powstaje ze starego, bo zjedzona nutka wracałaby z pyszczka do łapki. */
+const LATA = /^(nutka|nuta |konfetti|iskra|banka|z\d)/;
 /** Zamiast przenikania: oczy mrugają, kocyk się rozwija, a rekwizyty wyrastają i maleją (pompon znika razem z czapką). Wartość to najmniejsza skala. */
-const ZWIN: Record<string, number[]> = { oczy: [100, 6, 100], zrenice: [100, 100, 100], kocyk: [100, 4, 100], kapelusz: [15, 15, 100], czapka: [15, 15, 100], serce: [15, 15, 100], smyczek: [15, 15, 100], zarowka: [15, 15, 100] };
+const ZWIN: Record<string, number[]> = { oczy: [100, 6, 100], zrenice: [100, 100, 100], kocyk: [100, 4, 100], kapelusz: [15, 15, 100], czapka: [15, 15, 100], serce: [15, 15, 100], smyczek: [15, 15, 100], zarowka: [15, 15, 100], nutka: [15, 15, 100] };
 
 const liczba = (q: number | number[]) => (Array.isArray(q) ? q[0] : q);
 function bezier(x: number, x1: number, y1: number, x2: number, y2: number) {
@@ -80,6 +82,7 @@ export function przejscie(stare: Dane, ts: number, nowe: Dane, tn: number): Dane
   const para = new Map<number, Warstwa>(), odN = new Map<number, Warstwa>(), rysunek = new Map<number, Ksztalt[] | undefined>();
   const rodzic = (w: Warstwa, po: Map<number, Warstwa>) => (w.parent ? po.get(w.parent)!.nm : '');
   for (const n of N) {
+    if (LATA.test(n.nm)) continue;
     const s = S.filter(w => w.nm === n.nm && rodzic(w, poS) === rodzic(n, poN)).sort((a, b) => krycie(b, ts) - krycie(a, ts))[0];
     if (!s) continue;
     const kn = n.shapes && zamroz(n.shapes, tn), k = !n.shapes || !s.shapes || TEN_SAM.test(n.nm) || (n.nm === 'smyczek') ? kn : polacz(zamroz(s.shapes, ts), kn!);
@@ -104,7 +107,7 @@ export function przejscie(stare: Dane, ts: number, nowe: Dane, tn: number): Dane
     const r = (c: 'r' | 's') => ruch(wartosc(s.ks[c], ts), wartosc(n.ks[c], tn));
     return { ...q, ...(n.shapes ? { shapes: rysunek.get(n.ind) } : {}), ks: { a: stala(wartosc(n.ks.a, tn)), r: r('r'), s: r('s'), p: ruch(przesun(s), wartosc(n.ks.p, tn)), o: ruch(krycie(s, ts), o) } };
   };
-  const zS = (s: Warstwa): Warstwa => ({ ...s, ...wspolne, ind: nrS(s.ind), ...(s.parent ? { parent: nrS(s.parent) } : {}), ...(s.shapes ? { shapes: zamroz(s.shapes, ts) } : {}), ks: { ...poza(s, ts), p: stala(przesun(s)), ...(ZWIN[s.nm] ? { s: ruch(wartosc(s.ks.s, ts), ZWIN[s.nm], 0, 5), o: ruch(krycie(s, ts), 0, 4, 1) } : { o: s.nm === 'pompon' ? ruch(krycie(s, ts), 0, 0, 2) : ruch(krycie(s, ts), 0, 3, 5) }) } });
+  const zS = (s: Warstwa): Warstwa => ({ ...s, ...wspolne, ind: nrS(s.ind), ...(s.parent ? { parent: nrS(s.parent) } : {}), ...(s.shapes ? { shapes: zamroz(s.shapes, ts) } : {}), ks: { ...poza(s, ts), p: stala(przesun(s)), ...(ZWIN[s.nm] && (wartosc(s.ks.s, ts) as number[])[0] > 15 ? { s: ruch(wartosc(s.ks.s, ts), ZWIN[s.nm], 0, 5), o: ruch(krycie(s, ts), 0, 4, 1) } : { o: s.nm === 'pompon' ? ruch(krycie(s, ts), 0, 0, 2) : ruch(krycie(s, ts), 0, 3, 5) }) } });
   // Kolejność (pierwsza warstwa jest na wierzchu). Łapka, która była z przodu, chowa się za tułów dopiero na końcu.
   const przod = (l: Warstwa[]) => { const a = l.findIndex(w => w.nm === 'lewa'), b = l.findIndex(w => w.nm === 'tulow'); return a >= 0 && a < b; };
   const staraBaza = przod(S) && !przod(N), wynik = (staraBaza ? S.map(s => (odN.has(s.ind) ? zN(odN.get(s.ind)!) : zS(s))) : N.map(zN));
