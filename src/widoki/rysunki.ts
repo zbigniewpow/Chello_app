@@ -1,0 +1,36 @@
+// Rysunki maskotek i pokoju. To stałe napisy z kodu, nigdy dane użytkownika.
+export type Rodzaj = 'wiola' | 'basik';
+export type Nastroj = 'happy' | 'listen' | 'hint' | 'miss' | 'sleep';
+export const MASKOTKI: Record<Rodzaj, { n: string; kogo: string; kto: string; d: string }> = {
+ wiola:{n:'Wiola',kogo:'Wiolę',kto:'kotka',d:'Odważna i ciekawska. Pierwsza próbuje nowych nut i śmieje się z pomyłek.'},
+ basik:{n:'Basik',kogo:'Basika',kto:'miś',d:'Spokojny i zabawny. Lubi długie, niskie dźwięki i nigdy się nie spieszy.'},
+};
+export function maskotkaSvg(k: Rodzaj, mood: Nastroj, st: number, cls = ""): string {
+ const cat=k==='wiola',c=cat?'#4a56c8':'#b9482a',d=cat?'#3640a0':'#94351c',l=cat?'#dfe2ff':'#ffdcc2',i='#2a1b4a';
+ const ears=cat?`<path d="M58 78 54 18 104 48ZM182 78 186 18 136 48Z" fill="${c}"/><path d="M68 62 65 36 88 50ZM172 62 175 36 152 50Z" fill="${l}"/>`
+ :`<circle cx="66" cy="46" r="25" fill="${c}"/><circle cx="174" cy="46" r="25" fill="${c}"/><circle cx="66" cy="46" r="12" fill="${l}"/><circle cx="174" cy="46" r="12" fill="${l}"/>`;
+ const tail=cat?`<path d="M168 250c44 4 58-28 42-58" fill="none" stroke="${d}" stroke-width="17" stroke-linecap="round"/>`:`<circle cx="180" cy="240" r="15" fill="${d}"/>`;
+ const eye=({happy:`<path d="M78 96q11-14 22 0M140 96q11-14 22 0" fill="none" stroke="${i}" stroke-width="6" stroke-linecap="round"/>`,
+  sleep:`<path d="M78 94q11 11 22 0M140 94q11 11 22 0" fill="none" stroke="${i}" stroke-width="6" stroke-linecap="round"/>`} as Record<string,string>)[mood]
+  ||`<ellipse cx="89" cy="93" rx="11" ry="14" fill="${i}"/><ellipse cx="151" cy="93" rx="11" ry="14" fill="${i}"/><circle cx="${mood==='miss'?85:93}" cy="87" r="4.5" fill="#fff"/><circle cx="${mood==='miss'?147:155}" cy="87" r="4.5" fill="#fff"/>`+(mood==='miss'?`<path d="M74 74 98 66M166 74 142 66" stroke="${i}" stroke-width="5" stroke-linecap="round"/>`:'');
+ const mouth=({happy:`<path d="M104 121q16 24 32 0Z" fill="${i}"/><path d="M112 129q8 7 16 0" fill="#ff8f7d"/>`,miss:`<path d="M111 131q9-8 18 0" fill="none" stroke="${i}" stroke-width="5" stroke-linecap="round"/>`,hint:`<ellipse cx="120" cy="128" rx="8" ry="9" fill="${i}"/>`} as Record<string,string>)[mood]||`<path d="M109 124q11 9 22 0" fill="none" stroke="${i}" stroke-width="5" stroke-linecap="round"/>`;
+ const wh=cat?`<path d="M44 108 20 102M45 118 22 122M196 108 220 102M195 118 218 122" stroke="${d}" stroke-width="4" stroke-linecap="round"/>`:'';
+ const up=mood==='hint'||mood==='happy';
+ const armR=mood==='listen'?'M160 178Q206 156 190 104':up?'M160 178Q198 168 206 136':'M160 178Q188 196 176 220';
+ const bow=st>1?(up?`<path d="M206 146 222 34" stroke="#7a3f17" stroke-width="6" stroke-linecap="round"/><path d="M212 146 228 36" stroke="#fff" stroke-width="3"/>`:`<path d="M66 224 26 122" stroke="#7a3f17" stroke-width="6" stroke-linecap="round"/><path d="M60 226 20 125" stroke="#fff" stroke-width="3"/>`):'';
+ const tie=st>2?`<path d="M120 162 92 148v28ZM120 162l28-14v28Z" fill="#c9321c"/><circle cx="120" cy="162" r="7" fill="#8f1f0e"/>`:'';
+ const ex2=mood==='sleep'?`<g fill="none" stroke="${i}" stroke-width="5" stroke-linejoin="round"><path d="M196 58h16l-16 18h16M218 28h12l-12 14h12"/></g>`:mood==='hint'?'':mood==='listen'?`<path d="M206 84q14 14 4 32M220 74q22 24 6 54" fill="none" stroke="${i}" stroke-width="5" stroke-linecap="round"/>`:mood==='miss'?`<path d="M36 40c-14-22-38 0 0 26 38-26 14-48 0-26Z" fill="#c9321c"/>`:'';
+ const s=st===1?.82:1,name=MASKOTKI[k].n;
+ return `<svg class="${cls}" viewBox="0 0 240 290" role="img" aria-label="${name}"><g transform="translate(${120-120*s} ${284-284*s}) scale(${s})">
+ <ellipse cx="120" cy="280" rx="78" ry="8" fill="#2a1b4a" opacity=".22"/>${tail}
+ <path d="M80 156Q48 176 60 222" fill="none" stroke="${d}" stroke-width="22" stroke-linecap="round"/>
+ <ellipse cx="90" cy="272" rx="27" ry="13" fill="${d}"/><ellipse cx="150" cy="272" rx="27" ry="13" fill="${d}"/>
+ <path d="M120 140c-36 0-52 18-48 38 3 13 10 14 8 24-3 10-22 14-20 40 2 24 28 32 60 32s58-8 60-32c2-26-17-30-20-40-2-10 5-11 8-24 4-20-12-38-48-38Z" fill="${c}"/>
+ <path d="M120 168c-20 0-28 9-26 20 2 8 7 9 5 16-3 8-15 10-14 28 1 18 17 24 35 24s34-6 35-24c1-18-11-20-14-28-2-7 3-8 5-16 2-11-6-20-26-20Z" fill="${l}"/>
+ <path d="M106 206c-8 0-7 8-3 13s5 14-3 14M134 206c8 0 7 8 3 13s-5 14 3 14" fill="none" stroke="${i}" stroke-width="4" stroke-linecap="round"/><path d="M114 182v62M120 182v62M126 182v62" stroke="${d}" stroke-width="1.6"/>
+ <path d="${armR}" fill="none" stroke="${d}" stroke-width="22" stroke-linecap="round"/>${bow}
+ ${ears}<path d="M120 32c-50 0-78 28-78 66 0 36 30 56 78 56s78-20 78-56c0-38-28-66-78-66Z" fill="${c}"/>
+ <ellipse cx="120" cy="124" rx="37" ry="24" fill="${l}"/>${wh}${eye}<path d="M111 108h18l-9 10Z" fill="${i}"/>${mouth}
+ <circle cx="66" cy="118" r="10" fill="#ff8f7d" opacity=".75"/><circle cx="174" cy="118" r="10" fill="#ff8f7d" opacity=".75"/>${tie}${ex2}</g></svg>`}
+const cello=(x: number,y: number,s: number)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 292v40" stroke="#2a1b4a" stroke-width="5"/><path d="M0 70c-44 0-62 26-56 54 4 18 14 20 12 36-3 18-28 26-28 66 0 48 34 68 72 68s72-20 72-68c0-40-25-48-28-66-2-16 8-18 12-36 6-28-12-54-56-54Z" fill="#a8481c"/><path d="M0 70c44 0 62 26 56 54-4 18-14 20-12 36 3 18 28 26 28 66 0 48-34 68-72 68 40-30 34-70 26-110S24 110 0 70Z" fill="#873512"/><path d="M-9-76h18l4 226h-26Z" fill="#2a1b4a"/><path d="M0-112c-16 0-20 20-9 24V-70H9v-18c11-4 7-24-9-24Z" fill="#6d2a0d"/><path d="M-24-88h48M-22-76h44" stroke="#2a1b4a" stroke-width="6" stroke-linecap="round"/><path d="M-26 164c-13 0-11 14-5 23s8 24-5 25M26 164c13 0 11 14 5 23s-8 24 5 25" fill="none" stroke="#2a1b4a" stroke-width="5" stroke-linecap="round"/><path d="M-18 196h36" stroke="#f0c070" stroke-width="7"/><path d="M-10 222h20l6 50h-32Z" fill="#2a1b4a"/><path d="M-6-70-8 224M-2-70-3 224M2-70 3 224M6-70 8 224" stroke="#f3e6cf" stroke-width="1.5"/></g>`;
+export const POKOJ=`<svg class="bg" viewBox="0 0 900 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#36a3b5" d="M0 0h900v560H0z"/><path fill="#2f93a4" d="M0 0h70v430H0zM140 0h70v430h-70zM280 0h70v430h-70zM420 0h70v430h-70zM560 0h70v430h-70zM700 0h70v430h-70zM840 0h60v430h-60z"/><path fill="#e08a3c" d="M0 430h900v130H0z"/><path fill="#c9742b" d="M0 430h900v12H0zM0 486h900v4H0zM210 442h4v44h-4zM560 442h4v44h-4zM380 490h4v70h-4zM730 490h4v70h-4z"/><rect x="560" y="60" width="180" height="170" rx="14" fill="#fff"/><rect x="572" y="72" width="156" height="146" rx="6" fill="#2a1b4a"/><circle cx="684" cy="112" r="20" fill="#ffcb3d"/><path d="M572 190q40-40 80-10t76-14v46q0 6-6 6H578q-6 0-6-6Z" fill="#13795b"/><path d="M646 72h8v146h-8z" fill="#fff"/><ellipse cx="430" cy="512" rx="250" ry="34" fill="#c9321c"/><ellipse cx="430" cy="512" rx="210" ry="25" fill="#e35a43"/><ellipse cx="690" cy="492" rx="84" ry="10" fill="#8a4a16"/>${cello(690,166,1)}<path d="M176 500V340M176 420l-38 82M176 420l38 82" stroke="#2a1b4a" stroke-width="7" stroke-linecap="round"/><path d="m112 262 126-10 6 92-126 10Z" fill="#fff"/><path d="m126 282 98-8M127 292l98-8M127 302l98-8M130 324l98-8M131 334l98-8" stroke="#2a1b4a" stroke-width="2"/><circle cx="150" cy="296" r="6" fill="#2a1b4a"/><circle cx="184" cy="286" r="6" fill="#2a1b4a"/></svg>`;
