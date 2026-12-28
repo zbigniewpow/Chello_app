@@ -15,13 +15,14 @@ service cloud.firestore {
           && o.kiedy is number;
       }
       function poprawne(d) {
-        return d.keys().hasOnly(['pseudonim', 'maskotka', 'ukonczone', 'dni', 'opieka'])
+        return d.keys().hasOnly(['pseudonim', 'maskotka', 'ukonczone', 'dni', 'opieka', 'melodie'])
           && d.keys().hasAll(['pseudonim', 'maskotka', 'ukonczone', 'dni'])
           && d.pseudonim is string && d.pseudonim.size() <= 20
           && d.maskotka in ['wiola', 'basik', null]
           && d.ukonczone is list && d.ukonczone.size() <= 200
           && d.dni is map && d.dni.size() <= 4000
-          && (!('opieka' in d) || opieka(d.opieka));
+          && (!('opieka' in d) || opieka(d.opieka))
+          && (!('melodie' in d) || (d.melodie is map && d.melodie.size() <= 80));
       }
       allow read, delete: if wlasciciel();
       allow create, update: if wlasciciel() && poprawne(request.resource.data);

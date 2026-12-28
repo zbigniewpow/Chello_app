@@ -3,13 +3,15 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './styl.css';
 import { LEKCJE, ROZDZIALY } from './muzyka/lekcje';
 import { KONTA, usePostep, type Stan } from './konto';
-import { data, etap, nastepna, tydzien, ukoncz, type Postep } from './postep';
+import { data, etap, nastepna, tydzien, ukoncz, zagrana, type Postep } from './postep';
 import { nakarm, poglaszcz, samopoczucie, teraz, type Samopoczucie } from './opieka';
 import { Cwiczenie } from './widoki/Cwiczenie';
 import { KontoRodzica } from './widoki/KontoRodzica';
 import { Maskotka } from './widoki/Maskotka';
 import type { Jednorazowa } from './widoki/ruch';
 import { Pokaz } from './widoki/Pokaz';
+import { Zdjecie } from './widoki/Zdjecie';
+import { jakoLekcja, odczytajZapis } from './muzyka/melodie';
 import { MASKOTKI, POKOJ, type Nastroj, type Rodzaj } from './widoki/rysunki';
 
 const idz = (h: string) => { location.hash = h; };
@@ -17,6 +19,7 @@ const DNI = ['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'];
 const IKONY: Record<string, string> = {
   dom: 'M5 18 18 6l13 12v13H22v-9h-8v9H5Z',
   lekcje: 'M6 28a4 4 0 1 0 8 0 4 4 0 0 0-8 0ZM22 8a4 4 0 1 0 8 0 4 4 0 0 0-8 0ZM14 28h9a5 5 0 0 0 0-10H12a5 5 0 0 1 0-10h10v4H12a1 1 0 0 0 0 2h11a9 9 0 0 1 0 18h-9Z',
+  zdjecie: 'M4 11h7l3-5h8l3 5h7v19H4Zm14 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z',
   maskotka: 'M7 5l7 5h8l7-5v15a11 11 0 0 1-22 0Zm5 11v4h3v-4Zm9 0v4h3v-4Z',
 };
 
@@ -26,17 +29,23 @@ function App() {
   // Przed pierwszym rysowaniem, żeby nie zgubić szybkiego przejścia między ekranami.
   useLayoutEffect(() => { const f = () => { setEkran(location.hash.slice(1)); start.current = Date.now(); window.scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const nast = nastepna(p, LEKCJE.length), m = /^(lekcja|brawo)-(\d+)$/.exec(ekran), nr = m ? +m[2] - 1 : -1;
-  let v = m && LEKCJE[nr] && (nr <= nast || p.ukonczone.includes(nr)) ? m[1] : ['lekcje', 'maskotka', 'rodzic'].includes(ekran) ? ekran : 'dom';
+  let v = m && LEKCJE[nr] && (nr <= nast || p.ukonczone.includes(nr)) ? m[1] : ['lekcje', 'zdjecie', 'maskotka', 'rodzic'].includes(ekran) ? ekran : 'dom';
+  const mel = /^(melodia|zagrana)-(\w+)$/.exec(ekran), melodia = mel && p.melodie[mel[2]] ? odczytajZapis(p.melodie[mel[2]]) : null;
+  if (mel && melodia) v = mel[1];
   if (!p.maskotka && v !== 'rodzic') v = 'wybor';
-  const k = p.maskotka as Rodzaj, solo = ['wybor', 'lekcja', 'brawo', 'rodzic'].includes(v);
+  const k = p.maskotka as Rodzaj, solo = ['wybor', 'lekcja', 'brawo', 'melodia', 'zagrana', 'rodzic'].includes(v);
   const wybierz = (r: Rodzaj) => { zmien({ ...p, maskotka: r }); if (v === 'wybor') idz('dom'); };
   return <div class={'app' + (solo ? ' solo' : '')}>
-    {!solo && <nav aria-label="Główne menu">{[['dom', 'Dom'], ['lekcje', 'Lekcje'], ['maskotka', 'Maskotka']].map(([id, t]) => <button key={id} onClick={() => idz(id)} aria-current={v === id ? 'page' : undefined}><svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d={IKONY[id]} /></svg>{t}</button>)}</nav>}
+    {!solo && <nav aria-label="Główne menu">{[['dom', 'Dom'], ['lekcje', 'Lekcje'], ['zdjecie', 'Nuty ze zdjęcia'], ['maskotka', 'Maskotka']].map(([id, t]) => <button key={id} onClick={() => idz(id)} aria-current={v === id ? 'page' : undefined}><svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d={IKONY[id]} /></svg>{t}</button>)}</nav>}
     <main>
       {v === 'wybor' && <><h1 style="text-align:center;margin:8px 0 18px">Kto będzie z Tobą ćwiczyć?</h1><Wybor f={wybierz} />{KONTA && <p style="text-align:center;margin-top:18px"><button onClick={() => idz('rodzic')}>Rodzic ma już konto</button></p>}</>}
       {v === 'dom' && <Dom p={p} nast={nast} zmien={zmien} />}
       {v === 'lekcje' && <Lekcje p={p} nast={nast} />}
       {v === 'lekcja' && <Cwiczenie key={nr} l={LEKCJE[nr]} maskotka={k} etap={etap(p)} wyjdz={() => idz('lekcje')} koniec={() => { zmien(ukoncz(p, nr, (Date.now() - start.current) / 1000, new Date())); idz('brawo-' + (nr + 1)); }} />}
+      {v === 'zdjecie' && <Zdjecie p={p} zmien={zmien} graj={id => idz('melodia-' + id)} />}
+      {v === 'melodia' && <Cwiczenie key={ekran} l={jakoLekcja(melodia!)} maskotka={k} etap={etap(p)} wyjdz={() => idz('zdjecie')} koniec={() => { zmien(zagrana(p, (Date.now() - start.current) / 1000, new Date())); idz('zagrana-' + mel![2]); }} />}
+      {v === 'zagrana' && <div class="card g brawo"><Maskotka k={k} nastroj="happy" etap={etap(p)} ruch raz="taniec" /><h1>Brawo! To Twoja melodia</h1><p>Dostajesz 3 nutki. {MASKOTKI[k].n} już na nie czeka.</p>
+        <button class="main" onClick={() => idz('melodia-' + mel![2])}>Zagraj jeszcze raz</button><button onClick={() => idz('zdjecie')}>Moje melodie</button><button onClick={() => idz('dom')}>Na dziś wystarczy</button></div>}
       {v === 'brawo' && <div class="card g brawo"><Maskotka k={k} nastroj="happy" etap={etap(p)} ruch raz="taniec" /><h1>Brawo, gotowe!</h1><p>Dostajesz 3 nutki. {MASKOTKI[k].n} już na nie czeka.</p>
         <button class="main" onClick={() => idz(nast === nr ? 'dom' : 'lekcja-' + (nast + 1))}>{nast === nr ? 'Wróć do domu' : 'Następna: ' + LEKCJE[nast].t}</button><button onClick={() => idz('lekcja-' + (nr + 1))}>Zagraj jeszcze raz</button><button onClick={() => idz('dom')}>Na dziś wystarczy</button></div>}
       {v === 'maskotka' && <><div class="top"><h1>{MASKOTKI[k].n}, {MASKOTKI[k].kto}</h1></div><div class="g"><section class="card g"><h2>Jak rośnie</h2><div class="stages">{[['Maluch', 'na początku'], ['Uczeń ze smyczkiem', 'po 4 lekcjach'], ['Wirtuoz w kapeluszu', 'po 10 lekcjach']].map(([t, d], i) => <div key={t}><Maskotka k={k} nastroj="happy" etap={i + 1} />{t}<small>{d}{etap(p) === i + 1 ? ', teraz' : ''}</small></div>)}</div></section>
@@ -88,8 +97,8 @@ function Rodzic({ s }: { s: Stan }) {
     <div class="g"><div class="card g"><h2>Ćwiczenie w tym tygodniu</h2>{t.map((d, i) => <div key={d}><div class="lab"><span>{DNI[i]}</span><span>{min(d)} min</span></div><div class="bar"><i style={{ width: (min(d) / max) * 100 + '%' }} /></div></div>)}<p class="note">Liczymy tylko ukończone lekcje.</p></div>
       <form class="card g" onSubmit={e => { e.preventDefault(); s.zmien({ ...p, pseudonim: ps.trim() }); }}><h2>Pseudonim dziecka</h2><label for="pseudonim">Bez nazwiska, najwyżej 20 znaków<input id="pseudonim" maxLength={20} autocomplete="off" value={ps} onInput={e => setPs(e.currentTarget.value)} /></label><button disabled={ps.trim() === p.pseudonim}>{ps.trim() && ps.trim() === p.pseudonim ? 'Zapisany' : 'Zapisz pseudonim'}</button></form></div>
     <div class="g">{KONTA && <KontoRodzica s={s} />}
-      <div class="card g"><h2>Dane</h2><ul><li>{s.konto ? 'Na koncie są tylko: pseudonim, maskotka, ukończone lekcje i czas ćwiczeń.' : 'Postęp jest zapisany tylko w tej przeglądarce.'}</li><li>Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie nagrywamy go i nie wysyłamy.</li></ul>
+      <div class="card g"><h2>Dane</h2><ul><li>{s.konto ? 'Na koncie są tylko: pseudonim, maskotka, ukończone lekcje, stan maskotki, melodie ze zdjęć i czas ćwiczeń.' + (s.konto.google ? ' Przy logowaniu przez Google Firebase dostaje też imię, e-mail i zdjęcie profilowe rodzica.' : '') : 'Postęp jest zapisany tylko w tej przeglądarce.'}</li><li>Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie nagrywamy go i nie wysyłamy.</li><li>Zdjęcia nut też są czytane na urządzeniu. Zostają po nich tylko odczytane nuty.</li></ul>
         {blad && <p class="alert" role="alert">Nie udało się usunąć. Sprawdź internet i spróbuj ponownie.</p>}
-        {pewny ? <><p class="alert">Usunąć cały postęp? Tego nie da się cofnąć.</p><button onClick={usun}>Tak, usuń</button><button onClick={() => setPewny(false)}>Nie, zostaw</button></> : <button onClick={() => setPewny(true)}>Usuń postęp</button>}</div></div></div></>;
+        {pewny ? <><p class="alert">Usunąć cały postęp i melodie ze zdjęć? Tego nie da się cofnąć.</p><button onClick={usun}>Tak, usuń</button><button onClick={() => setPewny(false)}>Nie, zostaw</button></> : <button onClick={() => setPewny(true)}>Usuń postęp</button>}</div></div></div></>;
 }
 render(<App />, document.getElementById('root')!);

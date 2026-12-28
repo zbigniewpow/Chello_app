@@ -4,15 +4,17 @@ export interface Lekcja {
   /** graj = z mikrofonem, znajdz = wskaż na gryfie, lista = sprawdź postawę */
   tryb: 'graj' | 'znajdz' | 'lista';
   nuty: Klucz[];
-  /** rytm: q ćwierćnuta, h półnuta, e ósemka */
+  /** rytm: q ćwierćnuta, h półnuta, e ósemka, w cała nuta */
   rytm?: string;
   /** po których nutach stoi kreska taktowa */
   takty?: number[];
+  /** znaki przy kluczu: dodatnie krzyżyki, ujemne bemole */
+  znaki?: number;
   metrum?: [string, string];
   /** szarpanie palcem: dźwięk szybko gaśnie, więc wystarczy krócej */
   pizz?: boolean;
 }
-const g = (t: string, d: string, nuty: string, x: Partial<Lekcja> = {}): Lekcja => ({ t, d, tryb: 'graj', nuty: nuty.split(' ') as Klucz[], ...x });
+const g = (t: string, d: string, nuty: string, x: Partial<Lekcja> = {}): Lekcja => ({ t, d, tryb: 'graj', nuty: nuty.split(' '), ...(nuty.includes('is') ? { znaki: 2 } : {}), ...x });
 const KOTEK = 'A3 Fis3 Fis3 G3 E3 E3 D3 Fis3 A3';
 const kot: Partial<Lekcja> = { rytm: 'qqqqqqeeh', takty: [2, 5], metrum: ['3', '4'] };
 export const ROZDZIALY: { t: string; lekcje: Lekcja[] }[] = [

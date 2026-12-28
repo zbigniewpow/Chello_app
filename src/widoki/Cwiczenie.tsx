@@ -4,7 +4,7 @@ import type { Lekcja } from '../muzyka/lekcje';
 import { wlaczMikrofon, zagrajWzor, type BladMikrofonu, type Mikrofon } from '../dzwiek/audio';
 import { Ocena, type Wynik } from '../dzwiek/ocena';
 import { Gryf } from './Gryf';
-import { Pieciolinia } from './Pieciolinia';
+import { Pieciolinia, uklad } from './Pieciolinia';
 import { Maskotka } from './Maskotka';
 import type { Nastroj, Rodzaj } from './rysunki';
 
@@ -32,7 +32,7 @@ function Postawa({ maskotka, etap, koniec }: P) {
 }
 function Nuty({ l, i, nazwy }: { l: Lekcja; i: number; nazwy: boolean }) {
   const r = useRef<HTMLDivElement>(null);
-  useEffect(() => { const e = r.current; if (e) e.scrollLeft = e.scrollWidth * (0.22 + (0.78 * (i + 0.5)) / l.nuty.length) - e.clientWidth / 2; }, [i]);
+  useEffect(() => { const e = r.current; if (e) { const u = uklad(l); e.scrollLeft = (u.X(i) / u.w) * e.scrollWidth - e.clientWidth / 2; } }, [i]);
   return <div class="sx" ref={r}><Pieciolinia l={l} teraz={i} nazwy={nazwy} /></div>;
 }
 function Znajdz({ l, maskotka, etap, koniec }: P) {

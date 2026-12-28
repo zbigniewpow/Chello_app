@@ -19,15 +19,17 @@ Mikrofon działa tylko pod `localhost` albo pod adresem `https://`.
 - `npm run test:mikrofon` – pełna próba w Chrome z nagraniem zamiast mikrofonu (najpierw `build:podglad`)
 
 - `npm run test:maskotka` – karmienie, głaskanie i animacje w Chrome (najpierw `build:podglad`)
+- `npm run test:zdjecie` – nuty ze zdjęcia: odczyt, poprawki i zapis w Chrome (najpierw `build:podglad`)
 - `npm run animacje` – tworzy od nowa pliki Lottie w `src/animacje/`
 - `npm run test:reguly` – reguły bazy na lokalnym emulatorze Firebase (wymaga Javy 25)
 - `npm run test:konta` – konto rodzica i synchronizacja na emulatorze (wymaga Javy 25 i Chrome)
+- `npm run test:google` – logowanie przez Google na emulatorze (wymaga też dostępu do `apis.google.com`)
 
 ## Wdrożenie
 
 ```
 npx firebase login
-npx firebase deploy --only hosting
+npx firebase deploy --only firestore:rules,hosting
 ```
 
 Wdrożenie samo buduje aplikację. Jeśli zmieniły się reguły bazy, najpierw opublikuj `firestore.rules`, bo inaczej zapis na konto zostanie odrzucony. Adres: https://chelloapp-8165b.web.app
@@ -35,6 +37,7 @@ Wdrożenie samo buduje aplikację. Jeśli zmieniły się reguły bazy, najpierw 
 ## Układ kodu
 
 - `src/muzyka/` – nuty, palcowanie i treść 12 lekcji
+- `src/zdjecie/` – odczyt nut ze zdjęcia
 - `src/dzwiek/` – mikrofon, rozpoznawanie wysokości (YIN) i ocena czystości
 - `src/widoki/` – pięciolinia, gryf, ćwiczenia i maskotki
 - `src/opieka.ts` – nutki, najedzenie, humor i samopoczucie maskotki
@@ -51,8 +54,16 @@ Przejścia między animacjami tworzy `src/widoki/przejscie.ts`: łączy warstwy 
 Po ręcznej zmianie nie uruchamiaj `npm run animacje`, bo nadpisze ona pliki.
 Aplikacja używa lekkiego odtwarzacza `lottie-web` (ok. 48 kB po kompresji), dobranego pod stary sprzęt.
 
+## Nuty ze zdjęcia
+
+Zdjęcie jest czytane w przeglądarce (`src/zdjecie/odczyt.ts`), bez serwera i bez wysyłania. Zapisywane są tylko odczytane nuty.
+Czyta drukowane nuty na jeden głos w kluczu basowym: wysokość, długość, kreski taktowe i znaki przy kluczu.
+Nie czyta: znaków przy pojedynczych nutach, pauz, kropek, metrum, łuków i pisma ręcznego. Znak przy nucie można dodać na ekranie poprawek.
+Na 64 sztucznych zdjęciach wysokość zgadzała się w ok. 97% nut. Na prawdziwych zdjęciach nie był jeszcze mierzony.
+
 ## Ustalenia
 
+- Logowanie przez Google wymaga włączenia dostawcy Google w Firebase Authentication.
 - Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie jest nagrywany ani wysyłany.
 - Baza danych: Firebase, projekt `chelloapp-8165b`, Firestore w Warszawie. Konto zakłada rodzic, dziecko ma tylko pseudonim.
 - Klucz w `src/chmura.ts` jest jawny z założenia. Danych pilnują reguły. Google Analytics nie jest używane.

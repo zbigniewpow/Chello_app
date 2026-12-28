@@ -25,6 +25,9 @@ it('odrzuca obce pola, zły typ i inne kolekcje', async () => {
   await assertSucceeds(setDoc(doc(b, S), { ...ok, opieka }));
   await assertFails(setDoc(doc(b, S), { ...ok, opieka: { ...opieka, nutki: 1000 } }));
   await assertFails(setDoc(doc(b, S), { ...ok, opieka: { ...opieka, tekst: 'x' } }));
+  await assertSucceeds(setDoc(doc(b, S), { ...ok, opieka, melodie: { a1: '["Kotek",2,"8q"]', a2: '' } }));
+  await assertFails(setDoc(doc(b, S), { ...ok, melodie: 'x' }));
+  await assertFails(setDoc(doc(b, S), { ...ok, melodie: Object.fromEntries(Array.from({ length: 81 }, (_, i) => ['m' + i, 'x'])) }));
   await assertFails(setDoc(doc(b, 'inne/ala'), ok));
   await assertFails(setDoc(doc(b, 'rodziny/ala'), ok));
 });
