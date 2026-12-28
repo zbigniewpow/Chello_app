@@ -1,0 +1,22 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Rodzic widzi i zmienia tylko dane swoich dzieci. Reszta bazy jest zamknieta.
+    match /rodziny/{uid}/dzieci/{dziecko} {
+      function wlasciciel() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+      function poprawne(d) {
+        return d.keys().hasOnly(['pseudonim', 'maskotka', 'ukonczone', 'dni'])
+          && d.keys().hasAll(['pseudonim', 'maskotka', 'ukonczone', 'dni'])
+          && d.pseudonim is string && d.pseudonim.size() <= 20
+          && d.maskotka in ['wiola', 'basik', null]
+          && d.ukonczone is list && d.ukonczone.size() <= 200
+          && d.dni is map && d.dni.size() <= 4000;
+      }
+      allow read, delete: if wlasciciel();
+      allow create, update: if wlasciciel() && poprawne(request.resource.data);
+    }
+  }
+}

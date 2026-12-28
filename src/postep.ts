@@ -1,8 +1,8 @@
 import type { Rodzaj } from './widoki/rysunki';
-/** Postęp dziecka. Na razie tylko na tym urządzeniu; Firebase podłączymy w miejscu wczytaj/zapisz. */
-export interface Postep { maskotka: Rodzaj | null; ukonczone: number[]; /** data RRRR-MM-DD -> sekundy ćwiczenia */ dni: Record<string, number> }
+/** Postęp dziecka. Zawsze zapisany na urządzeniu; gdy rodzic ma konto, kopia trafia też do Firebase. */
+export interface Postep { pseudonim: string; maskotka: Rodzaj | null; ukonczone: number[]; /** data RRRR-MM-DD -> sekundy ćwiczenia */ dni: Record<string, number> }
 const KLUCZ = 'wiolonczela-postep-1';
-export const pusty = (): Postep => ({ maskotka: null, ukonczone: [], dni: {} });
+export const pusty = (): Postep => ({ pseudonim: '', maskotka: null, ukonczone: [], dni: {} });
 export function wczytaj(): Postep {
   try { return { ...pusty(), ...JSON.parse(localStorage.getItem(KLUCZ) || '{}') }; } catch { return pusty(); }
 }
@@ -20,3 +20,15 @@ export function ukoncz(p: Postep, lekcja: number, sekundy: number, kiedy: Date):
 export const etap = (p: Postep) => (p.ukonczone.length < 4 ? 1 : p.ukonczone.length < 10 ? 2 : 3);
 /** Pierwsza nieukończona lekcja; dalsze są jeszcze zamknięte. */
 export const nastepna = (p: Postep, ile: number) => { for (let i = 0; i < ile; i++) if (!p.ukonczone.includes(i)) return i; return ile - 1; };
+
+/** Łączy postęp z dwóch urządzeń. Niczego nie gubi, a tego samego dnia nie liczy podwójnie. */
+export function polacz(tu: Postep, tam: Postep): Postep {
+  const dni = { ...tam.dni };
+  for (const d of Object.keys(tu.dni)) dni[d] = Math.max(dni[d] || 0, tu.dni[d]);
+  const ukonczone = tam.ukonczone.concat(tu.ukonczone.filter(i => !tam.ukonczone.includes(i))).sort((a, b) => a - b);
+  return { pseudonim: tu.pseudonim || tam.pseudonim, maskotka: tu.maskotka || tam.maskotka, ukonczone, dni };
+}
+/** Czyj postęp leży na urządzeniu. Pusty napis: jeszcze niczyj, więc można go dołączyć do konta. */
+const WLASCICIEL = 'wiolonczela-konto-1';
+export const wlasciciel = () => { try { return localStorage.getItem(WLASCICIEL) || ''; } catch { return ''; } };
+export const ustawWlasciciela = (uid: string) => { try { if (uid) localStorage.setItem(WLASCICIEL, uid); else localStorage.removeItem(WLASCICIEL); } catch { /* bez zapisu */ } };

@@ -1,9 +1,11 @@
 import { render } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import './styl.css';
 import { LEKCJE, ROZDZIALY } from './muzyka/lekcje';
-import { data, etap, nastepna, pusty, tydzien, ukoncz, wczytaj, zapisz, type Postep } from './postep';
+import { KONTA, usePostep, type Stan } from './konto';
+import { data, etap, nastepna, tydzien, ukoncz, type Postep } from './postep';
 import { Cwiczenie } from './widoki/Cwiczenie';
+import { KontoRodzica } from './widoki/KontoRodzica';
 import { Maskotka } from './widoki/Maskotka';
 import { MASKOTKI, POKOJ, type Rodzaj } from './widoki/rysunki';
 
@@ -16,18 +18,19 @@ const IKONY: Record<string, string> = {
 };
 
 function App() {
-  const [p, setP] = useState<Postep>(wczytaj), [ekran, setEkran] = useState(location.hash.slice(1)), start = useRef(Date.now());
-  const zmien = (n: Postep) => { setP(n); zapisz(n); };
-  useEffect(() => { const f = () => { setEkran(location.hash.slice(1)); start.current = Date.now(); window.scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
+  const stan = usePostep(), { p, zmien } = stan;
+  const [ekran, setEkran] = useState(location.hash.slice(1)), start = useRef(Date.now());
+  // Przed pierwszym rysowaniem, żeby nie zgubić szybkiego przejścia między ekranami.
+  useLayoutEffect(() => { const f = () => { setEkran(location.hash.slice(1)); start.current = Date.now(); window.scrollTo(0, 0); }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
   const nast = nastepna(p, LEKCJE.length), m = /^(lekcja|brawo)-(\d+)$/.exec(ekran), nr = m ? +m[2] - 1 : -1;
   let v = m && LEKCJE[nr] && (nr <= nast || p.ukonczone.includes(nr)) ? m[1] : ['lekcje', 'maskotka', 'rodzic'].includes(ekran) ? ekran : 'dom';
-  if (!p.maskotka) v = 'wybor';
+  if (!p.maskotka && v !== 'rodzic') v = 'wybor';
   const k = p.maskotka as Rodzaj, solo = ['wybor', 'lekcja', 'brawo', 'rodzic'].includes(v);
   const wybierz = (r: Rodzaj) => { zmien({ ...p, maskotka: r }); if (v === 'wybor') idz('dom'); };
   return <div class={'app' + (solo ? ' solo' : '')}>
     {!solo && <nav aria-label="Główne menu">{[['dom', 'Dom'], ['lekcje', 'Lekcje'], ['maskotka', 'Maskotka']].map(([id, t]) => <button key={id} onClick={() => idz(id)} aria-current={v === id ? 'page' : undefined}><svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d={IKONY[id]} /></svg>{t}</button>)}</nav>}
     <main>
-      {v === 'wybor' && <><h1 style="text-align:center;margin:8px 0 18px">Kto będzie z Tobą ćwiczyć?</h1><Wybor f={wybierz} /></>}
+      {v === 'wybor' && <><h1 style="text-align:center;margin:8px 0 18px">Kto będzie z Tobą ćwiczyć?</h1><Wybor f={wybierz} />{KONTA && <p style="text-align:center;margin-top:18px"><button onClick={() => idz('rodzic')}>Rodzic ma już konto</button></p>}</>}
       {v === 'dom' && <Dom p={p} nast={nast} />}
       {v === 'lekcje' && <Lekcje p={p} nast={nast} />}
       {v === 'lekcja' && <Cwiczenie key={nr} l={LEKCJE[nr]} maskotka={k} etap={etap(p)} wyjdz={() => idz('lekcje')} koniec={() => { zmien(ukoncz(p, nr, (Date.now() - start.current) / 1000, new Date())); idz('brawo-' + (nr + 1)); }} />}
@@ -35,14 +38,14 @@ function App() {
         <button class="main" onClick={() => idz(nast === nr ? 'dom' : 'lekcja-' + (nast + 1))}>{nast === nr ? 'Wróć do domu' : 'Następna: ' + LEKCJE[nast].t}</button><button onClick={() => idz('lekcja-' + (nr + 1))}>Zagraj jeszcze raz</button><button onClick={() => idz('dom')}>Na dziś wystarczy</button></div>}
       {v === 'maskotka' && <><div class="top"><h1>{MASKOTKI[k].n}, {MASKOTKI[k].kto}</h1></div><div class="g"><section class="card g"><h2>Jak rośnie</h2><div class="stages">{[['Maluch', 'na początku'], ['Uczeń ze smyczkiem', 'po 4 lekcjach'], ['Wirtuoz z muszką', 'po 10 lekcjach']].map(([t, d], i) => <div key={t}><Maskotka k={k} nastroj="happy" etap={i + 1} />{t}<small>{d}{etap(p) === i + 1 ? ', teraz' : ''}</small></div>)}</div></section>
         <div><button onClick={() => wybierz(k === 'wiola' ? 'basik' : 'wiola')}>Zamień na {MASKOTKI[k === 'wiola' ? 'basik' : 'wiola'].kogo}</button></div></div></>}
-      {v === 'rodzic' && <Rodzic p={p} usun={() => { zmien(pusty()); idz('dom'); }} />}
+      {v === 'rodzic' && <Rodzic s={stan} />}
     </main></div>;
 }
 const Wybor = ({ f }: { f: (r: Rodzaj) => void }) => <div class="pick">{(['wiola', 'basik'] as Rodzaj[]).map(r => <div class="card" key={r}><Maskotka k={r} nastroj="happy" etap={2} klasa="breathe" /><h2>{MASKOTKI[r].n}, {MASKOTKI[r].kto}</h2><p>{MASKOTKI[r].d}</p><button class="main" onClick={() => f(r)}>Wybieram {MASKOTKI[r].kogo}</button></div>)}</div>;
 
 function Dom({ p, nast }: { p: Postep; nast: number }) {
   const t = tydzien(new Date()), dzis = data(new Date()), ile = t.filter(d => p.dni[d]).length, k = p.maskotka!;
-  return <><div class="top"><h1>Cześć! Tu {MASKOTKI[k].n}</h1><button onClick={() => idz('rodzic')}>Dla rodzica</button></div><div class="two"><div class="g">
+  return <><div class="top"><h1>Cześć{p.pseudonim ? ', ' + p.pseudonim : ''}! Tu {MASKOTKI[k].n}</h1><button onClick={() => idz('rodzic')}>Dla rodzica</button></div><div class="two"><div class="g">
     <div class="room"><div dangerouslySetInnerHTML={{ __html: POKOJ }} /><div class="pet"><Maskotka k={k} nastroj="happy" etap={etap(p)} klasa="breathe" /></div><p class="say">{p.dni[dzis] ? 'Dziś już ćwiczyliśmy. Super! Gramy jeszcze?' : `Dziś gramy „${LEKCJE[nast].t}”. Zaczynamy?`}</p></div>
     <button class="main" onClick={() => idz('lekcja-' + (nast + 1))}>Zacznij ćwiczenie: {LEKCJE[nast].t}</button></div>
     <div class="card g"><h2>Ten tydzień: {Math.min(ile, 5)} z 5 dni</h2><div class="week">{t.map((d, i) => <div key={d} class={(p.dni[d] ? 'd ' : '') + (d === dzis ? 't' : '')}><i />{DNI[i]}</div>)}</div><p class="note">Pięć dni wystarczy. Dwa dni można odpocząć.</p>
@@ -54,11 +57,17 @@ function Lekcje({ p, nast }: { p: Postep; nast: number }) {
     return <button key={l.t} class={ok ? 'done' : i === nast ? 'now' : ''} disabled={!ok && i > nast} onClick={() => idz('lekcja-' + (i + 1))}><b>{ok ? '✓' : i + 1}</b><span>{l.t}<small>{l.d}</small></span></button>;
   })}</div></section>)}</div></>;
 }
-function Rodzic({ p, usun }: { p: Postep; usun: () => void }) {
-  const [pewny, setPewny] = useState(false), t = tydzien(new Date()), min = (d: string) => Math.ceil((p.dni[d] || 0) / 60), max = Math.max(15, ...t.map(min));
+function Rodzic({ s }: { s: Stan }) {
+  const { p } = s, [pewny, setPewny] = useState(false), [blad, setBlad] = useState(false), [ps, setPs] = useState(p.pseudonim);
+  useEffect(() => setPs(p.pseudonim), [p.pseudonim]);
+  const t = tydzien(new Date()), min = (d: string) => Math.ceil((p.dni[d] || 0) / 60), max = Math.max(15, ...t.map(min));
+  const usun = async () => { setBlad(false); try { await s.usunPostep(); setPewny(false); } catch { setBlad(true); } };
   return <><div class="top"><h1>Dla rodzica</h1><button onClick={() => idz('dom')}>Wróć</button></div><div class="two">
-    <div class="card g"><h2>Ćwiczenie w tym tygodniu</h2>{t.map((d, i) => <div key={d}><div class="lab"><span>{DNI[i]}</span><span>{min(d)} min</span></div><div class="bar"><i style={{ width: (min(d) / max) * 100 + '%' }} /></div></div>)}<p class="note">Liczymy tylko ukończone lekcje.</p></div>
-    <div class="card g"><h2>Dane</h2><ul><li>Postęp jest zapisany tylko w tej przeglądarce.</li><li>Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie nagrywamy go i nie wysyłamy.</li></ul>
-      {pewny ? <><p class="alert">Usunąć cały postęp? Tego nie da się cofnąć.</p><button onClick={usun}>Tak, usuń</button><button onClick={() => setPewny(false)}>Nie, zostaw</button></> : <button onClick={() => setPewny(true)}>Usuń postęp</button>}</div></div></>;
+    <div class="g"><div class="card g"><h2>Ćwiczenie w tym tygodniu</h2>{t.map((d, i) => <div key={d}><div class="lab"><span>{DNI[i]}</span><span>{min(d)} min</span></div><div class="bar"><i style={{ width: (min(d) / max) * 100 + '%' }} /></div></div>)}<p class="note">Liczymy tylko ukończone lekcje.</p></div>
+      <form class="card g" onSubmit={e => { e.preventDefault(); s.zmien({ ...p, pseudonim: ps.trim() }); }}><h2>Pseudonim dziecka</h2><label for="pseudonim">Bez nazwiska, najwyżej 20 znaków<input id="pseudonim" maxLength={20} autocomplete="off" value={ps} onInput={e => setPs(e.currentTarget.value)} /></label><button disabled={ps.trim() === p.pseudonim}>{ps.trim() && ps.trim() === p.pseudonim ? 'Zapisany' : 'Zapisz pseudonim'}</button></form></div>
+    <div class="g">{KONTA && <KontoRodzica s={s} />}
+      <div class="card g"><h2>Dane</h2><ul><li>{s.konto ? 'Na koncie są tylko: pseudonim, maskotka, ukończone lekcje i czas ćwiczeń.' : 'Postęp jest zapisany tylko w tej przeglądarce.'}</li><li>Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie nagrywamy go i nie wysyłamy.</li></ul>
+        {blad && <p class="alert" role="alert">Nie udało się usunąć. Sprawdź internet i spróbuj ponownie.</p>}
+        {pewny ? <><p class="alert">Usunąć cały postęp? Tego nie da się cofnąć.</p><button onClick={usun}>Tak, usuń</button><button onClick={() => setPewny(false)}>Nie, zostaw</button></> : <button onClick={() => setPewny(true)}>Usuń postęp</button>}</div></div></div></>;
 }
 render(<App />, document.getElementById('root')!);

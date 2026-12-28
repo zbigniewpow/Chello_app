@@ -9,9 +9,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     preact(),
-    mode === 'podglad'
-      ? viteSingleFile()
-      : legacy({ targets: ['ios >= 11', 'chrome >= 61', 'firefox >= 60', 'edge >= 79'] }),
+    mode === 'podglad' ? viteSingleFile() : mode === 'emulator' ? null : legacy({ targets: ['ios >= 11', 'chrome >= 61', 'firefox >= 60', 'edge >= 79'] }),
   ],
-  build: { outDir: mode === 'podglad' ? 'dist-podglad' : 'dist' },
+  build: { outDir: mode === 'production' ? 'dist' : 'dist-' + mode },
 }));
