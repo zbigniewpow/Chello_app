@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { zagrajWzor } from '../dzwiek/audio';
+import { efekt } from '../dzwiek/efekty';
 import { NUTY } from '../muzyka/nuty';
 import { ILE_MELODII, ILE_NUT, dodaj, jakoLekcja, kluczNuty, lista, usun, wZakresie, zmianaNuty, type Dlugosc, type Melodia, type NutaMelodii } from '../muzyka/melodie';
 import type { Postep } from '../postep';
@@ -23,7 +24,7 @@ export function Zdjecie({ p, zmien, graj }: P) {
       else {
         const nuty = n.map(q => wZakresie({ m: q.m, z: null, r: q.r, takt: !!q.takt }, w.znaki));
         setS({ id: Date.now().toString(36), podglad: w.podglad, niepewne: n.map((q, i) => !!q.niepewna || q.m !== nuty[i].m), x: { t: 'Moja melodia ' + (moje.length + 1), znaki: w.znaki, nuty } });
-        window.scrollTo(0, 0);
+        efekt('gotowe'); window.scrollTo(0, 0);
       }
     } catch { setBlad('Nie udało się otworzyć tego zdjęcia. Wybierz zdjęcie JPG albo PNG.'); }
     setCzyta(false);

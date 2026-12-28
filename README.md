@@ -20,6 +20,7 @@ Mikrofon działa tylko pod `localhost` albo pod adresem `https://`.
 
 - `npm run test:maskotka` – karmienie, głaskanie i animacje w Chrome (najpierw `build:podglad`)
 - `npm run test:zdjecie` – nuty ze zdjęcia: odczyt, poprawki i zapis w Chrome (najpierw `build:podglad`)
+- `npm run test:dzwieki` – efekty dźwiękowe i ich wyłącznik w Chrome (najpierw `build:podglad`)
 - `npm run animacje` – tworzy od nowa pliki Lottie w `src/animacje/`
 - `npm run test:reguly` – reguły bazy na lokalnym emulatorze Firebase (wymaga Javy 25)
 - `npm run test:konta` – konto rodzica i synchronizacja na emulatorze (wymaga Javy 25 i Chrome)
@@ -38,7 +39,7 @@ Wdrożenie samo buduje aplikację. Jeśli zmieniły się reguły bazy, najpierw 
 
 - `src/muzyka/` – nuty, palcowanie i treść 12 lekcji
 - `src/zdjecie/` – odczyt nut ze zdjęcia
-- `src/dzwiek/` – mikrofon, rozpoznawanie wysokości (YIN) i ocena czystości
+- `src/dzwiek/` – mikrofon, rozpoznawanie wysokości (YIN) i ocena czystości, efekty (`efekty.ts`)
 - `src/widoki/` – pięciolinia, gryf, ćwiczenia i maskotki
 - `src/opieka.ts` – nutki, najedzenie, humor i samopoczucie maskotki
 - `src/animacje/` – 20 animacji Lottie (10 na maskotkę)
@@ -63,6 +64,7 @@ Na 64 sztucznych zdjęciach wysokość zgadzała się w ok. 97% nut. Na prawdziw
 
 ## Ustalenia
 
+- Efekty dźwiękowe tworzy kod, bez plików. Gdy gra efekt, ocena z mikrofonu czeka, bo filtr echa jest wyłączony.
 - Logowanie przez Google wymaga włączenia dostawcy Google w Firebase Authentication.
 - Dźwięk z mikrofonu jest oceniany na urządzeniu. Nie jest nagrywany ani wysyłany.
 - Baza danych: Firebase, projekt `chelloapp-8165b`, Firestore w Warszawie. Konto zakłada rodzic, dziecko ma tylko pseudonim.

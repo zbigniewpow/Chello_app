@@ -5,6 +5,7 @@ import { LEKCJE, ROZDZIALY } from './muzyka/lekcje';
 import { KONTA, usePostep, type Stan } from './konto';
 import { data, etap, nastepna, tydzien, ukoncz, zagrana, type Postep } from './postep';
 import { nakarm, poglaszcz, samopoczucie, teraz, type Samopoczucie } from './opieka';
+import { dzwiekiWlaczone, efekt, ustawDzwieki } from './dzwiek/efekty';
 import { Cwiczenie } from './widoki/Cwiczenie';
 import { KontoRodzica } from './widoki/KontoRodzica';
 import { Maskotka } from './widoki/Maskotka';
@@ -34,16 +35,16 @@ function App() {
   if (mel && melodia) v = mel[1];
   if (!p.maskotka && v !== 'rodzic') v = 'wybor';
   const k = p.maskotka as Rodzaj, solo = ['wybor', 'lekcja', 'brawo', 'melodia', 'zagrana', 'rodzic'].includes(v);
-  const wybierz = (r: Rodzaj) => { zmien({ ...p, maskotka: r }); if (v === 'wybor') idz('dom'); };
+  const wybierz = (r: Rodzaj) => { efekt('glos', r); zmien({ ...p, maskotka: r }); if (v === 'wybor') idz('dom'); };
   return <div class={'app' + (solo ? ' solo' : '')}>
     {!solo && <nav aria-label="Główne menu">{[['dom', 'Dom'], ['lekcje', 'Lekcje'], ['zdjecie', 'Nuty ze zdjęcia'], ['maskotka', 'Maskotka']].map(([id, t]) => <button key={id} onClick={() => idz(id)} aria-current={v === id ? 'page' : undefined}><svg viewBox="0 0 36 36" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d={IKONY[id]} /></svg>{t}</button>)}</nav>}
     <main>
       {v === 'wybor' && <><h1 style="text-align:center;margin:8px 0 18px">Kto będzie z Tobą ćwiczyć?</h1><Wybor f={wybierz} />{KONTA && <p style="text-align:center;margin-top:18px"><button onClick={() => idz('rodzic')}>Rodzic ma już konto</button></p>}</>}
       {v === 'dom' && <Dom p={p} nast={nast} zmien={zmien} />}
       {v === 'lekcje' && <Lekcje p={p} nast={nast} />}
-      {v === 'lekcja' && <Cwiczenie key={nr} l={LEKCJE[nr]} maskotka={k} etap={etap(p)} wyjdz={() => idz('lekcje')} koniec={() => { zmien(ukoncz(p, nr, (Date.now() - start.current) / 1000, new Date())); idz('brawo-' + (nr + 1)); }} />}
+      {v === 'lekcja' && <Cwiczenie key={nr} l={LEKCJE[nr]} maskotka={k} etap={etap(p)} wyjdz={() => idz('lekcje')} koniec={() => { efekt('fanfara', k); zmien(ukoncz(p, nr, (Date.now() - start.current) / 1000, new Date())); idz('brawo-' + (nr + 1)); }} />}
       {v === 'zdjecie' && <Zdjecie p={p} zmien={zmien} graj={id => idz('melodia-' + id)} />}
-      {v === 'melodia' && <Cwiczenie key={ekran} l={jakoLekcja(melodia!)} maskotka={k} etap={etap(p)} wyjdz={() => idz('zdjecie')} koniec={() => { zmien(zagrana(p, (Date.now() - start.current) / 1000, new Date())); idz('zagrana-' + mel![2]); }} />}
+      {v === 'melodia' && <Cwiczenie key={ekran} l={jakoLekcja(melodia!)} maskotka={k} etap={etap(p)} wyjdz={() => idz('zdjecie')} koniec={() => { efekt('fanfara', k); zmien(zagrana(p, (Date.now() - start.current) / 1000, new Date())); idz('zagrana-' + mel![2]); }} />}
       {v === 'zagrana' && <div class="card g brawo"><Maskotka k={k} nastroj="happy" etap={etap(p)} ruch raz="taniec" /><h1>Brawo! To Twoja melodia</h1><p>Dostajesz 3 nutki. {MASKOTKI[k].n} już na nie czeka.</p>
         <button class="main" onClick={() => idz('melodia-' + mel![2])}>Zagraj jeszcze raz</button><button onClick={() => idz('zdjecie')}>Moje melodie</button><button onClick={() => idz('dom')}>Na dziś wystarczy</button></div>}
       {v === 'brawo' && <div class="card g brawo"><Maskotka k={k} nastroj="happy" etap={etap(p)} ruch raz="taniec" /><h1>Brawo, gotowe!</h1><p>Dostajesz 3 nutki. {MASKOTKI[k].n} już na nie czeka.</p>
@@ -56,6 +57,11 @@ function App() {
 }
 const Wybor = ({ f }: { f: (r: Rodzaj) => void }) => <div class="pick">{(['wiola', 'basik'] as Rodzaj[]).map(r => <div class="card" key={r}><Maskotka k={r} nastroj="happy" etap={2} ruch /><h2>{MASKOTKI[r].n}, {MASKOTKI[r].kto}</h2><p>{MASKOTKI[r].d}</p><button class="main" onClick={() => f(r)}>Wybieram {MASKOTKI[r].kogo}</button></div>)}</div>;
 
+function Glosnik() {
+  const [gra, setGra] = useState(dzwiekiWlaczone);
+  return <button class="glosnik" aria-pressed={gra} aria-label="Dźwięki" title={gra ? 'Wyłącz dźwięki' : 'Włącz dźwięki'} onClick={() => { ustawDzwieki(!gra); setGra(!gra); efekt('gotowe'); }}>
+    <svg viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14v8h6l8 6V8l-8 6Z" fill="currentColor" /><path d={gra ? 'M24 13q4 5 0 10M28 9q7 9 0 18' : 'M25 14l7 8M32 14l-7 8'} /></svg></button>;
+}
 const GLASKANIE: Jednorazowa[] = ['skok', 'taniec', 'machanie'];
 const NASTROJE: Record<Samopoczucie, Nastroj> = { spi: 'sleep', teskni: 'miss', glodna: 'hint', wesola: 'happy' };
 function Dom({ p, nast, zmien }: { p: Postep; nast: number; zmien: (n: Postep) => void }) {
@@ -72,10 +78,10 @@ function Dom({ p, nast, zmien }: { p: Postep; nast: number; zmien: (n: Postep) =
     const i = setTimeout(() => setRaz({ co: zabawy[Math.floor(Math.random() * zabawy.length)], nr: ++licznik.current }), 9000 + Math.random() * 6000);
     return () => clearTimeout(i);
   }, [wolna, e]);
-  const daj = () => { if (Date.now() - karmiona.current < 3400) return setMowi('Chwileczkę, jeszcze przeżuwam!'); const n = nakarm(p.opieka, Date.now()); if (!n) return setMowi('Mam pełny brzuszek! Zostaw nutkę na później.'); setCzas(new Date()); setObudzona(true); karmiona.current = Date.now(); zmien({ ...p, opieka: n }); zagraj('jedzenie', 'Mniam, pyszna nutka!'); };
-  const glaszcz = () => { setCzas(new Date()); setObudzona(true); zmien({ ...p, opieka: poglaszcz(p.opieka, Date.now()) }); zagraj(GLASKANIE[ileGlaskow.current++ % GLASKANIE.length], s === 'spi' ? 'O, to Ty! Gramy?' : 'Jak miło!'); };
+  const daj = () => { if (Date.now() - karmiona.current < 3400) return setMowi('Chwileczkę, jeszcze przeżuwam!'); const n = nakarm(p.opieka, Date.now()); if (!n) { efekt('pytanie', k); return setMowi('Mam pełny brzuszek! Zostaw nutkę na później.'); } setCzas(new Date()); setObudzona(true); karmiona.current = Date.now(); zmien({ ...p, opieka: n }); efekt('jedzenie', k); zagraj('jedzenie', 'Mniam, pyszna nutka!'); };
+  const glaszcz = () => { setCzas(new Date()); setObudzona(true); zmien({ ...p, opieka: poglaszcz(p.opieka, Date.now()) }); const gest = GLASKANIE[ileGlaskow.current++ % GLASKANIE.length]; efekt(gest === 'skok' ? 'skok' : 'glos', k); zagraj(gest, s === 'spi' ? 'O, to Ty! Gramy?' : 'Jak miło!'); };
   const tekst = mowi || { spi: 'Cicho… śnią mi się nutki.', teskni: 'Jak dobrze, że jesteś! Zagramy coś?', glodna: 'Mam ochotę na nutkę!', wesola: p.dni[dzis] ? 'Dziś już ćwiczyliśmy. Super! Gramy jeszcze?' : `Dziś gramy „${LEKCJE[nast].t}”. Zaczynamy?` }[s];
-  return <><div class="top"><h1>Cześć{p.pseudonim ? ', ' + p.pseudonim : ''}! Tu {MASKOTKI[k].n}</h1><button onClick={() => idz('rodzic')}>Dla rodzica</button></div><div class="two"><div class="g">
+  return <><div class="top"><h1>Cześć{p.pseudonim ? ', ' + p.pseudonim : ''}! Tu {MASKOTKI[k].n}</h1><div class="obok"><Glosnik /><button onClick={() => idz('rodzic')}>Dla rodzica</button></div></div><div class="two"><div class="g">
     <div class="room"><div dangerouslySetInnerHTML={{ __html: POKOJ }} /><button class="pet" aria-label={'Pogłaszcz ' + MASKOTKI[k].kogo} onClick={glaszcz}><Maskotka k={k} nastroj={NASTROJE[s]} etap={etap(p)} ruch raz={raz?.co} nr={raz?.nr} koniec={() => setRaz(null)} /></button><p class="say" aria-live="polite">{tekst}</p></div>
     <button class="main" onClick={() => idz(start)}>Zacznij ćwiczenie: {LEKCJE[nast].t}</button></div>
     <div class="g"><div class="card g">{([['Najedzenie', o.najedzenie], ['Humor', o.humor]] as const).map(([n, v]) => <div key={n}><div class="lab"><span>{n}</span><span>{Math.round(v)}%</span></div><div class="bar"><i style={{ width: v + '%' }} /></div></div>)}

@@ -8,7 +8,7 @@ function kontekst(): AudioContext {
   return ctx!;
 }
 
-/** Do tego momentu (performance.now) z głośnika gra wzór, więc mikrofon go nie ocenia. */
+/** Do tego momentu (performance.now) z głośnika gra wzór albo efekt, więc mikrofon go nie ocenia. */
 let wzorDo = 0;
 export const graWzor = () => performance.now() < wzorDo;
 
@@ -19,7 +19,13 @@ export function zagrajWzor(midi: number) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.28, t + 0.09);
   g.gain.setValueAtTime(0.28, t + 0.9); g.gain.linearRampToValueAtTime(0, t + 1.25);
   o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1.3);
-  wzorDo = performance.now() + 1700;
+  wzorDo = Math.max(wzorDo, performance.now() + 1700);
+}
+
+/** Gra efekt i na ten czas wstrzymuje ocenę z mikrofonu. `graj` zwraca czas trwania w sekundach. */
+export function grajTeraz(graj: (c: AudioContext, t: number) => number, poWzorze = false) {
+  const c = kontekst(), czekaj = poWzorze ? Math.max(0, wzorDo - performance.now() - 500) : 0, dl = graj(c, c.currentTime + 0.01 + czekaj / 1000);
+  wzorDo = Math.max(wzorDo, performance.now() + czekaj + dl * 1000 + 60);
 }
 
 export type BladMikrofonu = 'odmowa' | 'brak' | 'nieobslugiwany';

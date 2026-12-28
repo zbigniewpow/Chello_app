@@ -13,6 +13,7 @@
     "build:emulator": "vite build --mode emulator",
     "test:maskotka": "node e2e/maskotka.mjs",
     "test:zdjecie": "node e2e/zdjecie.mjs",
+    "test:dzwieki": "node e2e/dzwieki.mjs",
     "test:reguly": "firebase emulators:exec --project demo-chello --only firestore \"vitest run -c vitest.emu.config.ts\"",
     "test:konta": "npm run build:emulator && firebase emulators:exec --project chelloapp-8165b \"node e2e/konta.mjs\"",
     "test:google": "npm run build:emulator && firebase emulators:exec --project chelloapp-8165b \"node e2e/google.mjs\""

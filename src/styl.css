@@ -116,3 +116,7 @@ form .zgoda{grid-template-columns:32px minmax(0,1fr);align-items:center;gap:12px
 .pola{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
 .pola label{display:grid;gap:6px;font-weight:700}
 select{font:700 17px Nunito,sans-serif;color:var(--ink);background:#fff;border:2px solid var(--soft);border-radius:12px;min-height:48px;padding:8px 12px;width:100%}
+.obok{display:flex;flex:none}
+.obok>*+*{margin-left:10px}
+.glosnik{width:52px;padding:0;display:grid;place-items:center}
+.glosnik svg{width:28px;height:28px}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { NUTY, STRUNY, gdzie } from '../muzyka/nuty';
 import type { Lekcja } from '../muzyka/lekcje';
 import { wlaczMikrofon, zagrajWzor, type BladMikrofonu, type Mikrofon } from '../dzwiek/audio';
+import { efekt } from '../dzwiek/efekty';
 import { Ocena, type Wynik } from '../dzwiek/ocena';
 import { Gryf } from './Gryf';
 import { Pieciolinia, uklad } from './Pieciolinia';
@@ -26,7 +27,7 @@ function Trener({ m, e, n, t }: { m: Rodzaj; e: number; n: Nastroj; t: string })
 function Postawa({ maskotka, etap, koniec }: P) {
   const [ile, setIle] = useState<boolean[]>(POSTAWA.map(() => false));
   return <div class="two"><div class="card chk"><h2>Sprawdź przed graniem</h2>
-    {POSTAWA.map((t, i) => <label key={i} for={'p' + i}><input type="checkbox" id={'p' + i} checked={ile[i]} onChange={() => setIle(ile.map((v, j) => (j === i ? !v : v)))} />{t}</label>)}
+    {POSTAWA.map((t, i) => <label key={i} for={'p' + i}><input type="checkbox" id={'p' + i} checked={ile[i]} onChange={() => { if (!ile[i]) efekt('czysto'); setIle(ile.map((v, j) => (j === i ? !v : v))); }} />{t}</label>)}
     <button class="main" onClick={koniec} disabled={ile.some(v => !v)}>Gotowe</button></div>
     <Trener m={maskotka} e={etap} n="hint" t="Poproś dorosłego, żeby zerknął, jak siedzisz." /></div>;
 }
@@ -39,7 +40,7 @@ function Znajdz({ l, maskotka, etap, koniec }: P) {
   const [i, setI] = useState(0), [zle, setZle] = useState(''), [t, setT] = useState('Gdzie na gryfie jest ta nuta?');
   const k = l.nuty[i], n = NUTY[k];
   const wskaz = (s: number, p: number) => {
-    if (s !== n.struna || p !== n.palec) { setZle(`${s}-${p}`); setT(s === n.struna ? 'Dobra struna! Sprawdź jeszcze palec.' : `To nie tu. Szukaj na strunie ${STRUNY[n.struna]}.`); return; }
+    if (s !== n.struna || p !== n.palec) { efekt('pudlo'); setZle(`${s}-${p}`); setT(s === n.struna ? 'Dobra struna! Sprawdź jeszcze palec.' : `To nie tu. Szukaj na strunie ${STRUNY[n.struna]}.`); return; }
     zagrajWzor(n.midi);
     if (i + 1 >= l.nuty.length) return koniec();
     setZle(''); setT(`Tak, to ${n.nazwa}! A gdzie jest następna?`); setI(i + 1);
@@ -68,6 +69,7 @@ function Graj({ l, maskotka, etap, koniec }: P) {
   const dalej = (czysto: boolean) => {
     const j = poz.current + 1;
     if (j >= l.nuty.length) { m.current?.stop(); return koniec(); }
+    if (czysto) efekt('czysto');
     poz.current = j; ocena.current = nowa(j); setI(j); setSukces(czysto); setRada({ stan: 'cisza' });
   };
   const wlacz = async () => {
